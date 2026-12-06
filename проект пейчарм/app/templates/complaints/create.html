@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>Новая жалоба</h2>
+    <div class="card shadow-sm" style="max-width: 700px;">
+        <div class="card-body">
+            <form method="POST" enctype="multipart/form-data" novalidate>
+                {{ form.hidden_tag() }}
+
+                <div class="mb-3">
+                    {{ form.title.label(class="form-label") }}
+                    {{ form.title(class="form-control" + (" is-invalid" if form.title.errors else "")) }}
+                    {% for error in form.title.errors %}
+                    <div class="invalid-feedback">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="mb-3">
+                    {{ form.description.label(class="form-label") }}
+                    {{ form.description(class="form-control" + (" is-invalid" if form.description.errors else ""), rows=4) }}
+                    {% for error in form.description.errors %}
+                    <div class="invalid-feedback">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="mb-3">
+                    {{ form.category.label(class="form-label") }}
+                    {{ form.category(class="form-select" + (" is-invalid" if form.category.errors else "")) }}
+                    {% for error in form.category.errors %}
+                    <div class="invalid-feedback">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="mb-3">
+                    {{ form.image.label(class="form-label") }}
+                    {{ form.image(class="form-control", id="imageInput", onchange="previewImage(event)") }}
+                    <small class="text-muted">Максимум 16 МБ (JPG, PNG, GIF)</small>
+                    
+                    <!-- Превью изображения -->
+                    <div id="imagePreview" class="mt-3" style="display: none;">
+                        <img id="previewImg" src="" alt="Превью" class="img-fluid rounded shadow-sm" 
+                             style="max-height: 300px; max-width: 100%;">
+                        <div class="d-flex justify-content-between align-items-center mt-2">
+                            <small class="text-success"><i class="bi bi-check-circle"></i> Фото загружено</small>
+                            <button type="button" class="btn btn-sm btn-outline-danger" onclick="clearImage()">
+                                <i class="bi bi-trash"></i> Удалить
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Скрытые поля для координат -->
+                <input type="hidden" id="latitude" name="latitude">
+                <input type="hidden" id="longitude" name="longitude">
+
+                <div class="mb-3">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="getCurrentLocation()">
+                        📍 Определить моё местоположение
+                    </button>
+                    <small class="text-muted ms-2" id="location-status"></small>
+                </div>
+
+                <div class="d-grid">
+                    {{ form.submit(class="btn btn-primary btn-lg") }}
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Превью изображения
+function previewImage(event) {
+    const file = event.target.files[0];
+    if (file) {
+        // Проверяем размер файла (16 МБ)
+        if (file.size > 16 * 1024 * 1024) {
+            alert('Файл слишком большой. Максимум 16 МБ.');
+            event.target.value = '';
+            document.getElementById('imagePreview').style.display = 'none';
+            return;
+        }
+        
+        // Проверяем тип файла
+        if (!file.type.startsWith('image/')) {
+            alert('Пожалуйста, выберите изображение.');
+            event.target.value = '';
+            document.getElementById('imagePreview').style.display = 'none';
+            return;
+        }
+        
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            document.getElementById('previewImg').src = e.target.result;
+            document.getElementById('imagePreview').style.display = 'block';
+        };
+        reader.readAsDataURL(file);
+    }
+}
+
+// Удаление изображения
+function clearImage() {
+    document.getElementById('imageInput').value = '';
+    document.getElementById('imagePreview').style.display = 'none';
+    document.getElementById('previewImg').src = '';
+}
+
+function getCurrentLocation() {
+    const statusEl = document.getElementById('location-status');
+    if (!navigator.geolocation) {
+        statusEl.textContent = 'Геолокация не поддерживается';
+        return;
+    }
+    statusEl.textContent = 'Определяю...';
+    navigator.geolocation.getCurrentPosition(
+        (position) => {
+            document.getElementById('latitude').value = position.coords.latitude;
+            document.getElementById('longitude').value = position.coords.longitude;
+            statusEl.textContent = 'Местоположение определено';
+        },
+        (error) => {
+            statusEl.textContent = 'Не удалось определить местоположение';
+            console.warn('Geolocation error:', error.message);
+        }
+    );
+}
+</script>
+{% endblock %}

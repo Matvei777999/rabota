@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">Главная</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('complaints.complaint_list') }}">Жалобы</a></li>
+            <li class="breadcrumb-item active">{{ complaint.title }}</li>
+        </ol>
+    </nav>
+
+    <div class="card shadow-sm border-0 rounded-3">
+        <div class="card-header d-flex justify-content-between align-items-center bg-white border-bottom-0">
+            <div>
+                <small class="text-danger fw-bold">{{ complaint.importance.icon }} {{ complaint.importance.level }}</small>
+                <h4 class="mb-0 fw-bold">{{ complaint.title }}</h4>
+            </div>
+            <span class="badge rounded-pill fs-6" style="font-size: 0.9rem; 
+                {% if complaint.status == 'решено' %}background-color: #198754;
+                {% elif complaint.status == 'в работе' %}background-color: #ffc107; color: #000;
+                {% else %}background-color: #dc3545;{% endif %}">
+                {{ complaint.status == 'решено' and 'Решено' or complaint.status == 'в работе' and 'В работе' or 'Принято' }}
+            </span>
+        </div>
+        <div class="card-body p-4">
+            <div class="row mb-4">
+                <div class="col-md-6">
+                    <strong>👤 Автор:</strong> {{ complaint.author.username }}
+                </div>
+                <div class="col-md-6">
+                    <strong>📁 Категория:</strong> {{ complaint.category }}
+                </div>
+            </div>
+            <div class="row mb-4">
+                <div class="col-md-6">
+                    <strong>📅 Дата подачи:</strong> {{ complaint.created_at.strftime('%d.%m.%Y %H:%M') }}
+                </div>
+                <div class="col-md-6">
+                    <strong>🔄 Обновлено:</strong> {{ complaint.updated_at.strftime('%d.%m.%Y %H:%M') }}
+                </div>
+            </div>
+
+            {% if complaint.latitude and complaint.longitude %}
+            <div class="mb-4">
+                <strong>📍 Координаты:</strong>
+                {{ "%.4f" % complaint.latitude }}, {{ "%.4f" % complaint.longitude }}
+                <a href="https://www.openstreetmap.org/?mlat={{ complaint.latitude }}&mlon={{ complaint.longitude }}#map=16/{{ complaint.latitude }}/{{ complaint.longitude }}"
+                   target="_blank" class="btn btn-sm btn-outline-primary ms-2">
+                    <i class="bi bi-map"></i> Открыть на карте
+                </a>
+            </div>
+            {% endif %}
+
+            <hr>
+            <h5 class="fw-bold mb-3"><i class="bi bi-card-text"></i> Описание</h5>
+            <p style="white-space: pre-wrap; font-size: 1.05rem; line-height: 1.7;">{{ complaint.description }}</p>
+
+            {% if complaint.image_path %}
+            <hr>
+            <h5 class="fw-bold mb-3"><i class="bi bi-camera"></i> Фото</h5>
+            <div class="mb-3">
+                <img src="{{ url_for('complaints.serve_upload', filename=complaint.image_path) }}"
+                     alt="Фото жалобы" class="img-fluid rounded shadow-sm complaint-image"
+                     style="max-height: 500px; cursor: pointer;" onclick="window.open(this.src, '_blank')">
+                <div class="mt-2">
+                    <a href="{{ url_for('complaints.download_upload', filename=complaint.image_path) }}"
+                       class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-download"></i> Скачать фото
+                    </a>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Лайки и дизлайки -->
+            <hr>
+            <div class="d-flex align-items-center gap-3 mb-3">
+                <button class="btn btn-sm like-btn d-flex align-items-center gap-1 border rounded-pill px-3 py-2" 
+                        data-complaint-id="{{ complaint.id }}" style="font-size: 0.95rem;">
+                    <i class="bi bi-heart text-danger"></i> <span class="like-count">{{ complaint.likes_count }}</span>
+                </button>
+                <button class="btn btn-sm dislike-btn d-flex align-items-center gap-1 border rounded-pill px-3 py-2" 
+                        data-complaint-id="{{ complaint.id }}" style="font-size: 0.95rem;">
+                    <i class="bi bi-hand-thumbs-down text-secondary"></i> <span class="dislike-count">{{ complaint.dislikes_count }}</span>
+                </button>
+            </div>
+        </div>
+        <div class="card-footer bg-white border-top-0 d-flex justify-content-between p-4 pt-0">
+            <a href="{{ url_for('complaints.complaint_list') }}" class="btn btn-secondary">
+                ← Назад к списку
+            </a>
+            <div>
+                {% if current_user.is_authenticated and (complaint.author_id == current_user.id or current_user.is_admin()) %}
+                <a href="{{ url_for('complaints.edit_complaint', id=complaint.id) }}" class="btn btn-warning me-2">
+                    ✏️ Редактировать
+                </a>
+                <form method="POST" action="{{ url_for('complaints.delete_complaint', id=complaint.id) }}" class="d-inline"
+                      onsubmit="return confirm('Вы уверены, что хотите удалить эту жалобу?');">
+                    <button type="submit" class="btn btn-danger">🗑 Удалить</button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Лайки
+    const likeBtn = document.querySelector('.like-btn');
+    if (likeBtn) {
+        likeBtn.addEventListener('click', function() {
+            const complaintId = this.dataset.complaintId;
+            const likeCountEl = this.querySelector('.like-count');
+            const iconEl = this.querySelector('i');
+            
+            fetch(`/complaints/${complaintId}/like`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrfToken
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    likeCountEl.textContent = data.likes_count;
+                    if (data.action === 'added') {
+                        iconEl.classList.remove('bi-heart');
+                        iconEl.classList.add('bi-heart-fill');
+                        likeBtn.classList.remove('btn-outline-danger');
+                        likeBtn.classList.add('btn-danger', 'text-white');
+                    } else {
+                        iconEl.classList.remove('bi-heart-fill');
+                        iconEl.classList.add('bi-heart');
+                        likeBtn.classList.remove('btn-danger', 'text-white');
+                        likeBtn.classList.add('btn-outline-danger');
+                    }
+                }
+            })
+            .catch(error => console.error('Error:', error));
+        });
+    }
+
+    // Дизлайки
+    const dislikeBtn = document.querySelector('.dislike-btn');
+    if (dislikeBtn) {
+        dislikeBtn.addEventListener('click', function() {
+            const complaintId = this.dataset.complaintId;
+            const dislikeCountEl = this.querySelector('.dislike-count');
+            const iconEl = this.querySelector('i');
+            
+            fetch(`/complaints/${complaintId}/dislike`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrfToken
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    dislikeCountEl.textContent = data.dislikes_count;
+                    if (data.action === 'added') {
+                        iconEl.classList.remove('bi-hand-thumbs-down');
+                        iconEl.classList.add('bi-hand-thumbs-down-fill');
+                        dislikeBtn.classList.remove('btn-outline-secondary');
+                        dislikeBtn.classList.add('btn-secondary', 'text-white');
+                    } else {
+                        iconEl.classList.remove('bi-hand-thumbs-down-fill');
+                        iconEl.classList.add('bi-hand-thumbs-down');
+                        dislikeBtn.classList.remove('btn-secondary', 'text-white');
+                        dislikeBtn.classList.add('btn-outline-secondary');
+                    }
+                }
+            })
+            .catch(error => console.error('Error:', error));
+        });
+    }
+});
+</script>
+{% endblock %}

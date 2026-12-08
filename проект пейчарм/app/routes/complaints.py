@@ -62,11 +62,11 @@ def get_importance_level(complaint):
         }
     else:
         return {
-            'level': 'НЕВАЖНАЯ',
-            'icon': '⚫',
-            'color': '#343a40',
-            'badge_class': 'dark',
-            'css_class': 'unimportant'
+            'level': 'НОВАЯ',
+            'icon': '🆕',
+            'color': '#6c757d',
+            'badge_class': 'secondary',
+            'css_class': 'new'
         }
 
 

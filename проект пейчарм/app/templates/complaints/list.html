@@ -99,16 +99,16 @@
                             <div class="d-flex align-items-center gap-3 mb-3">
                                 <div class="d-flex align-items-center gap-1">
                                     <i class="bi bi-star-fill text-warning"></i>
-                                    <strong class="text-dark">{{ complaint.likes_count - complaint.dislikes_count }}</strong>
+                                    <strong class="text-dark fs-5">{{ complaint.likes_count - complaint.dislikes_count }}</strong>
                                     <small class="text-muted">рейтинг</small>
                                 </div>
-                                <button class="btn btn-sm like-btn d-flex align-items-center gap-1 border rounded-pill px-3 py-2" 
-                                        data-complaint-id="{{ complaint.id }}" data-type="like" style="font-size: 0.9rem;">
-                                    <i class="bi bi-heart text-danger"></i> <span class="like-count">{{ complaint.likes_count }}</span>
+                                <button class="btn btn-sm like-btn border rounded-pill px-3 py-2" 
+                                        data-complaint-id="{{ complaint.id }}" style="font-size: 1.3rem; background: none; padding: 0.2rem 0.6rem;">
+                                    ❤️ <span class="like-count">{{ complaint.likes_count }}</span>
                                 </button>
-                                <button class="btn btn-sm dislike-btn d-flex align-items-center gap-1 border rounded-pill px-3 py-2" 
-                                        data-complaint-id="{{ complaint.id }}" data-type="dislike" style="font-size: 0.9rem;">
-                                    <i class="bi bi-hand-thumbs-down text-secondary"></i> <span class="dislike-count">{{ complaint.dislikes_count }}</span>
+                                <button class="btn btn-sm dislike-btn border rounded-pill px-3 py-2" 
+                                        data-complaint-id="{{ complaint.id }}" style="font-size: 1.3rem; background: none; padding: 0.2rem 0.6rem;">
+                                    👎 <span class="dislike-count">{{ complaint.dislikes_count }}</span>
                                 </button>
                             </div>
                             
@@ -159,13 +159,13 @@
                             <i class="bi bi-star-fill text-warning"></i>
                             <strong class="text-dark small">{{ complaint.likes_count - complaint.dislikes_count }}</strong>
                         </div>
-                        <button class="btn btn-sm like-btn d-flex align-items-center gap-1 border rounded-pill px-2 py-1" 
-                                data-complaint-id="{{ complaint.id }}" data-type="like" style="font-size: 0.85rem;">
-                            <i class="bi bi-heart text-danger"></i> <span class="like-count">{{ complaint.likes_count }}</span>
+                        <button class="btn btn-sm like-btn border rounded-pill px-2 py-1" 
+                                data-complaint-id="{{ complaint.id }}" style="font-size: 1.2rem; background: none; padding: 0.15rem 0.5rem;">
+                            ❤️ <span class="like-count">{{ complaint.likes_count }}</span>
                         </button>
-                        <button class="btn btn-sm dislike-btn d-flex align-items-center gap-1 border rounded-pill px-2 py-1" 
-                                data-complaint-id="{{ complaint.id }}" data-type="dislike" style="font-size: 0.85rem;">
-                            <i class="bi bi-hand-thumbs-down text-secondary"></i> <span class="dislike-count">{{ complaint.dislikes_count }}</span>
+                        <button class="btn btn-sm dislike-btn border rounded-pill px-2 py-1" 
+                                data-complaint-id="{{ complaint.id }}" style="font-size: 1.2rem; background: none; padding: 0.15rem 0.5rem;">
+                            👎 <span class="dislike-count">{{ complaint.dislikes_count }}</span>
                         </button>
                     </div>
                     

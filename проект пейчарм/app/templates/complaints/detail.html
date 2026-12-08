@@ -75,13 +75,18 @@
             <!-- Лайки и дизлайки -->
             <hr>
             <div class="d-flex align-items-center gap-3 mb-3">
-                <button class="btn btn-sm like-btn d-flex align-items-center gap-1 border rounded-pill px-3 py-2" 
-                        data-complaint-id="{{ complaint.id }}" style="font-size: 0.95rem;">
-                    <i class="bi bi-heart text-danger"></i> <span class="like-count">{{ complaint.likes_count }}</span>
+                <div class="d-flex align-items-center gap-2">
+                    <i class="bi bi-star-fill text-warning"></i>
+                    <strong class="text-dark fs-4">{{ complaint.likes_count - complaint.dislikes_count }}</strong>
+                    <small class="text-muted">рейтинг</small>
+                </div>
+                <button class="btn btn-like-emot border rounded-pill px-4 py-2" 
+                        data-complaint-id="{{ complaint.id }}" style="font-size: 1.5rem; background: none;">
+                    ❤️ <span class="like-count">{{ complaint.likes_count }}</span>
                 </button>
-                <button class="btn btn-sm dislike-btn d-flex align-items-center gap-1 border rounded-pill px-3 py-2" 
-                        data-complaint-id="{{ complaint.id }}" style="font-size: 0.95rem;">
-                    <i class="bi bi-hand-thumbs-down text-secondary"></i> <span class="dislike-count">{{ complaint.dislikes_count }}</span>
+                <button class="btn btn-dislike-emot border rounded-pill px-4 py-2" 
+                        data-complaint-id="{{ complaint.id }}" style="font-size: 1.5rem; background: none;">
+                    👎 <span class="dislike-count">{{ complaint.dislikes_count }}</span>
                 </button>
             </div>
         </div>
@@ -111,12 +116,14 @@ const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || 
 
 document.addEventListener('DOMContentLoaded', function() {
     // Лайки
-    const likeBtn = document.querySelector('.like-btn');
+    const likeBtn = document.querySelector('.btn-like-emot');
     if (likeBtn) {
         likeBtn.addEventListener('click', function() {
             const complaintId = this.dataset.complaintId;
             const likeCountEl = this.querySelector('.like-count');
-            const iconEl = this.querySelector('i');
+            
+            this.classList.add('emoji-animate');
+            setTimeout(() => this.classList.remove('emoji-animate'), 300);
             
             fetch(`/complaints/${complaintId}/like`, {
                 method: 'POST',
@@ -129,17 +136,6 @@ document.addEventListener('DOMContentLoaded', function() {
             .then(data => {
                 if (data.success) {
                     likeCountEl.textContent = data.likes_count;
-                    if (data.action === 'added') {
-                        iconEl.classList.remove('bi-heart');
-                        iconEl.classList.add('bi-heart-fill');
-                        likeBtn.classList.remove('btn-outline-danger');
-                        likeBtn.classList.add('btn-danger', 'text-white');
-                    } else {
-                        iconEl.classList.remove('bi-heart-fill');
-                        iconEl.classList.add('bi-heart');
-                        likeBtn.classList.remove('btn-danger', 'text-white');
-                        likeBtn.classList.add('btn-outline-danger');
-                    }
                 }
             })
             .catch(error => console.error('Error:', error));
@@ -147,12 +143,14 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     // Дизлайки
-    const dislikeBtn = document.querySelector('.dislike-btn');
+    const dislikeBtn = document.querySelector('.btn-dislike-emot');
     if (dislikeBtn) {
         dislikeBtn.addEventListener('click', function() {
             const complaintId = this.dataset.complaintId;
             const dislikeCountEl = this.querySelector('.dislike-count');
-            const iconEl = this.querySelector('i');
+            
+            this.classList.add('emoji-animate');
+            setTimeout(() => this.classList.remove('emoji-animate'), 300);
             
             fetch(`/complaints/${complaintId}/dislike`, {
                 method: 'POST',
@@ -165,17 +163,6 @@ document.addEventListener('DOMContentLoaded', function() {
             .then(data => {
                 if (data.success) {
                     dislikeCountEl.textContent = data.dislikes_count;
-                    if (data.action === 'added') {
-                        iconEl.classList.remove('bi-hand-thumbs-down');
-                        iconEl.classList.add('bi-hand-thumbs-down-fill');
-                        dislikeBtn.classList.remove('btn-outline-secondary');
-                        dislikeBtn.classList.add('btn-secondary', 'text-white');
-                    } else {
-                        iconEl.classList.remove('bi-hand-thumbs-down-fill');
-                        iconEl.classList.add('bi-hand-thumbs-down');
-                        dislikeBtn.classList.remove('btn-secondary', 'text-white');
-                        dislikeBtn.classList.add('btn-outline-secondary');
-                    }
                 }
             })
             .catch(error => console.error('Error:', error));

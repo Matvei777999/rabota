@@ -4,87 +4,283 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{% block title %}Жалобы жителей{% endblock %}</title>
+    <meta name="description" content="Платформа для жалоб жителей - современный, минималистичный и удобный сервис">
+    
+    <title>{% block title %}🏘 Жалобы жителей — современная платформа{% endblock %}</title>
 
     <!-- Favicon -->
     <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='images/favicon.ico') }}">
     <link rel="shortcut icon" type="image/x-icon" href="{{ url_for('static', filename='images/favicon.ico') }}">
 
     <!-- Bootstrap 5 CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-          rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    
     <!-- Leaflet CSS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    
     <!-- Custom CSS -->
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    
+    <!-- Дополнительные стили для улучшенного UI -->
+    <style>
+        /* Глобальные анимации */
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        
+        .slide-up {
+            animation: slideUp 0.4s ease-out;
+        }
+        
+        /* Кастомные градиенты */
+        .bg-gradient-primary {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%) !important;
+        }
+        
+        .bg-gradient-success {
+            background: var(--success-gradient) !important;
+        }
+        
+        .bg-gradient-warning {
+            background: var(--warning-gradient) !important;
+        }
+        
+        .bg-gradient-danger {
+            background: var(--danger-gradient) !important;
+        }
+        
+        .bg-gradient-light {
+            background: linear-gradient(135deg, var(--gray-50) 0%, var(--gray-100) 100%) !important;
+        }
+        
+        /* Кастомные тени */
+        .shadow-soft {
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05) !important;
+        }
+        
+        .shadow-hover {
+            transition: var(--transition);
+        }
+        
+        .shadow-hover:hover {
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.1) !important;
+        }
+        
+        /* Специальные классы для кнопок */
+        .btn-primary-gradient {
+            background: var(--primary-gradient) !important;
+            color: white !important;
+            border: none !important;
+            font-weight: 600 !important;
+        }
+        
+        .btn-success-gradient {
+            background: var(--success-gradient) !important;
+            color: white !important;
+            border: none !important;
+            font-weight: 600 !important;
+        }
+        
+        .btn-warning-gradient {
+            background: var(--warning-gradient) !important;
+            color: white !important;
+            border: none !important;
+            font-weight: 600 !important;
+        }
+        
+        .btn-danger-gradient {
+            background: var(--danger-gradient) !important;
+            color: white !important;
+            border: none !important;
+            font-weight: 600 !important;
+        }
+        
+        /* Анимации для кнопок */
+        .btn-pulse {
+            animation: pulse 2s infinite;
+        }
+        
+        /* Дополнительные анимации */
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+        
+        /* Стили для ссылок */
+        .link-hover {
+            position: relative;
+            text-decoration: none !important;
+        }
+        
+        .link-hover:after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--primary-gradient);
+            transition: var(--transition);
+        }
+        
+        .link-hover:hover:after {
+            width: 100%;
+        }
+        
+        /* Стили для карточек */
+        .card-hover {
+            transition: var(--transition);
+            cursor: pointer;
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-4px);
+        }
+        
+        /* Стили для форм */
+        .form-floating-custom {
+            position: relative;
+        }
+        
+        .form-floating-custom label {
+            font-weight: 500;
+            color: var(--gray-600);
+        }
+        
+        .form-floating-custom .form-control:focus ~ label {
+            color: var(--primary);
+        }
+    </style>
 </head>
-<body>
+<body class="bg-gradient-light">
     <!-- Навигация -->
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm">
+    <nav class="navbar navbar-expand-lg navbar-light shadow-soft">
         <div class="container">
-            <a class="navbar-brand fw-bold" href="{{ url_for('main.index') }}">
-                🏘 Жалобы жителей
+            <a class="navbar-brand d-flex align-items-center gap-2 fw-bold fs-3 text-primary" href="{{ url_for('main.index') }}">
+                <div class="bg-primary-gradient text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+                    <span class="fs-4">🏘</span>
+                </div>
+                <div>
+                    <span class="d-block">Жалобы жителей</span>
+                    <small class="d-block fs-6 fw-normal text-muted">Современная платформа</small>
+                </div>
             </a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
-                    data-bs-target="#navbarNav">
+            
+            <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
                 <span class="navbar-toggler-icon"></span>
             </button>
+            
             <div class="collapse navbar-collapse" id="navbarNav">
                 <ul class="navbar-nav me-auto">
-                    <li class="nav-item">
-                        <a class="nav-link{% if request.endpoint == 'main.index' %} active{% endif %}" href="{{ url_for('main.index') }}">Главная</a>
+                    <li class="nav-item mx-1">
+                        <a class="nav-link btn btn-outline-primary btn-sm rounded-pill px-3 {% if request.endpoint == 'main.index' %}active fw-bold{% endif %}" 
+                           href="{{ url_for('main.index') }}">
+                            <i class="bi bi-house-door me-1"></i> Главная
+                        </a>
                     </li>
-                    <li class="nav-item">
-                        <a class="nav-link{% if request.endpoint == 'main.map_page' %} active{% endif %}" href="{{ url_for('main.map_page') }}">Карта</a>
+                    <li class="nav-item mx-1">
+                        <a class="nav-link btn btn-outline-primary btn-sm rounded-pill px-3 {% if request.endpoint == 'main.map_page' %}active fw-bold{% endif %}" 
+                           href="{{ url_for('main.map_page') }}">
+                            <i class="bi bi-map me-1"></i> Карта
+                        </a>
                     </li>
-                    <li class="nav-item">
-                        <a class="nav-link{% if request.endpoint == 'complaints.complaint_list' %} active{% endif %}" href="{{ url_for('complaints.complaint_list') }}">Жалобы</a>
+                    <li class="nav-item mx-1">
+                        <a class="nav-link btn btn-outline-primary btn-sm rounded-pill px-3 {% if request.endpoint == 'complaints.complaint_list' %}active fw-bold{% endif %}" 
+                           href="{{ url_for('complaints.complaint_list') }}">
+                            <i class="bi bi-list-ul me-1"></i> Жалобы
+                        </a>
                     </li>
-                    <li class="nav-item">
-                        <a class="nav-link{% if request.endpoint == 'complaints.complaint_archived' %} active{% endif %}" href="{{ url_for('complaints.complaint_archived') }}">
-                            🗂 Архив
+                    <li class="nav-item mx-1">
+                        <a class="nav-link btn btn-outline-primary btn-sm rounded-pill px-3 {% if request.endpoint == 'complaints.complaint_archived' %}active fw-bold{% endif %}" 
+                           href="{{ url_for('complaints.complaint_archived') }}">
+                            <i class="bi bi-archive me-1"></i> Архив
                         </a>
                     </li>
                     {% if current_user.is_authenticated and current_user.is_admin() %}
-                    <li class="nav-item">
-                        <a class="nav-link{% if request.endpoint == 'admin.admin_dashboard' %} active{% endif %}" href="{{ url_for('admin.admin_dashboard') }}">
-                            Админ-панель
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link{% if request.endpoint == 'admin.admin_users' %} active{% endif %}" href="{{ url_for('admin.admin_users') }}">
-                            Пользователи
+                    <li class="nav-item mx-1">
+                        <a class="nav-link btn btn-danger-gradient btn-sm rounded-pill px-3 {% if request.endpoint == 'admin.admin_dashboard' %}active fw-bold{% endif %}" 
+                           href="{{ url_for('admin.admin_dashboard') }}">
+                            <i class="bi bi-shield-lock me-1"></i> Админ
                         </a>
                     </li>
                     {% endif %}
                 </ul>
+                
                 <ul class="navbar-nav">
                     {% if current_user.is_authenticated %}
-                    <li class="nav-item">
-                        <a class="nav-link{% if request.endpoint == 'main.account' %} active{% endif %}" href="{{ url_for('main.account') }}">
-                            👤 {{ current_user.username }}
+                    <li class="nav-item dropdown mx-1">
+                        <a class="nav-link btn btn-success-gradient btn-sm rounded-pill px-3 dropdown-toggle" 
+                           href="#" role="button" data-bs-toggle="dropdown">
+                            <i class="bi bi-person-circle me-1"></i> {{ current_user.username }}
                         </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link{% if request.endpoint == 'main.notifications' %} active{% endif %} position-relative" href="{{ url_for('main.notifications') }}">
-                            🔔 Уведомления
-                            {% set unread = current_user.notifications | selectattr('is_read', 'equalto', false) | list | length %}
-                            {% if unread > 0 %}
-                            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
-                                {{ unread }}
-                            </span>
-                            {% endif %}
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link{% if request.endpoint == 'auth.logout' %} active{% endif %}" href="{{ url_for('auth.logout') }}">Выход</a>
+                        <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 rounded-lg mt-2">
+                            <li>
+                                <a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{{ url_for('main.account') }}">
+                                    <i class="bi bi-person fs-5"></i>
+                                    <div>
+                                        <div class="fw-bold">Профиль</div>
+                                        <small class="text-muted">Личный кабинет</small>
+                                    </div>
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{{ url_for('main.notifications') }}">
+                                    <i class="bi bi-bell fs-5"></i>
+                                    <div>
+                                        <div class="fw-bold">Уведомления</div>
+                                        <small class="text-muted">
+                                            {% set unread = current_user.notifications | selectattr('is_read', 'equalto', false) | list | length %}
+                                            {% if unread > 0 %}
+                                            <span class="badge bg-danger rounded-pill">{{ unread }} новых</span>
+                                            {% else %}
+                                            <span class="text-muted">Нет новых</span>
+                                            {% endif %}
+                                        </small>
+                                    </div>
+                                </a>
+                            </li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <a class="dropdown-item d-flex align-items-center gap-2 py-2 text-danger" href="{{ url_for('auth.logout') }}">
+                                    <i class="bi bi-box-arrow-right fs-5"></i>
+                                    <div>
+                                        <div class="fw-bold">Выход</div>
+                                        <small class="text-muted">Завершить сессию</small>
+                                    </div>
+                                </a>
+                            </li>
+                        </ul>
                     </li>
                     {% else %}
-                    <li class="nav-item">
-                        <a class="nav-link{% if request.endpoint == 'auth.login' %} active{% endif %}" href="{{ url_for('auth.login') }}">Войти</a>
+                    <li class="nav-item mx-1">
+                        <a class="nav-link btn btn-primary-gradient btn-sm rounded-pill px-3 {% if request.endpoint == 'auth.login' %}active fw-bold{% endif %}" 
+                           href="{{ url_for('auth.login') }}">
+                            <i class="bi bi-box-arrow-in-right me-1"></i> Войти
+                        </a>
                     </li>
-                    <li class="nav-item">
-                        <a class="nav-link{% if request.endpoint == 'auth.register' %} active{% endif %}" href="{{ url_for('auth.register') }}">Регистрация</a>
+                    <li class="nav-item mx-1">
+                        <a class="nav-link btn btn-success-gradient btn-sm rounded-pill px-3 {% if request.endpoint == 'auth.register' %}active fw-bold{% endif %}" 
+                           href="{{ url_for('auth.register') }}">
+                            <i class="bi bi-person-plus me-1"></i> Регистрация
+                        </a>
                     </li>
                     {% endif %}
                 </ul>
@@ -92,48 +288,295 @@
         </div>
     </nav>
 
-    <!-- Flash-сообщения -->
+    <!-- Flash-сообщения с анимацией -->
     <div class="container mt-3">
         {% with messages = get_flashed_messages(with_categories=true) %}
         {% if messages %}
-        {% for category, message in messages %}
-        <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
-            {{ message }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        <div class="messages-container">
+            {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show slide-up shadow-sm border-0" role="alert">
+                <div class="d-flex align-items-center">
+                    <div class="flex-shrink-0 me-3">
+                        {% if category == 'success' %}
+                        <i class="bi bi-check-circle-fill fs-4 text-success"></i>
+                        {% elif category == 'danger' %}
+                        <i class="bi bi-x-circle-fill fs-4 text-danger"></i>
+                        {% elif category == 'warning' %}
+                        <i class="bi bi-exclamation-triangle-fill fs-4 text-warning"></i>
+                        {% elif category == 'info' %}
+                        <i class="bi bi-info-circle-fill fs-4 text-info"></i>
+                        {% endif %}
+                    </div>
+                    <div class="flex-grow-1">
+                        <strong>{{ message }}</strong>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            </div>
+            {% endfor %}
         </div>
-        {% endfor %}
         {% endif %}
         {% endwith %}
     </div>
 
     <!-- Основной контент -->
-    <main>
+    <main class="container py-4 fade-in">
         {% block content %}{% endblock %}
     </main>
 
     <!-- Подвал -->
-    <footer class="bg-dark text-white py-3" style="margin-top: auto;">
+    <footer class="bg-dark text-white py-4 mt-5">
         <div class="container">
             <div class="row align-items-center">
-                <div class="col-md-6 text-center text-md-start mb-2 mb-md-0">
-                    <small class="text-white-50">&copy; 2026 Жалобы жителей</small>
+                <div class="col-md-6 text-center text-md-start mb-3 mb-md-0">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="bg-primary-gradient rounded-circle d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                            <span class="fs-5">🏘</span>
+                        </div>
+                        <div>
+                            <h5 class="mb-0 fw-bold">Жалобы жителей</h5>
+                            <small class="text-white-50">Современная платформа для решения проблем</small>
+                        </div>
+                    </div>
                 </div>
                 <div class="col-md-6 text-center text-md-end">
-                    <a href="{{ url_for('main.index') }}" class="text-white-50 text-decoration-none me-3">Главная</a>
-                    <a href="{{ url_for('main.map_page') }}" class="text-white-50 text-decoration-none me-3">Карта</a>
-                    <a href="{{ url_for('complaints.complaint_list') }}" class="text-white-50 text-decoration-none me-3">Жалобы</a>
-                    <a href="{{ url_for('complaints.complaint_archived') }}" class="text-white-50 text-decoration-none">Архив</a>
+                    <div class="d-flex flex-wrap justify-content-center justify-content-md-end gap-3">
+                        <a href="{{ url_for('main.index') }}" class="text-white-50 text-decoration-none link-hover fw-medium">Главная</a>
+                        <a href="{{ url_for('main.map_page') }}" class="text-white-50 text-decoration-none link-hover fw-medium">Карта</a>
+                        <a href="{{ url_for('complaints.complaint_list') }}" class="text-white-50 text-decoration-none link-hover fw-medium">Жалобы</a>
+                        <a href="{{ url_for('complaints.complaint_archived') }}" class="text-white-50 text-decoration-none link-hover fw-medium">Архив</a>
+                        {% if current_user.is_authenticated %}
+                        <a href="{{ url_for('main.account') }}" class="text-white-50 text-decoration-none link-hover fw-medium">Профиль</a>
+                        {% else %}
+                        <a href="{{ url_for('auth.login') }}" class="text-white-50 text-decoration-none link-hover fw-medium">Войти</a>
+                        {% endif %}
+                    </div>
+                    <div class="mt-3">
+                        <small class="text-white-50">&copy; 2026 Жалобы жителей. Все права защищены.</small>
+                    </div>
                 </div>
             </div>
         </div>
     </footer>
 
-    <!-- Bootstrap 5 JS -->
+    <!-- Bootstrap 5 JS Bundle with Popper -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    
     <!-- Leaflet JS -->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <!-- Font Awesome Icons (fallback) -->
+    <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+    
     <!-- Custom JS -->
     <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    
+    <!-- Глобальные JavaScript функции -->
+    <script>
+    // Функция для скролла наверх
+    function scrollToTop() {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    
+    // Функция для показа модального окна
+    function showModal(modalId) {
+        const modal = new bootstrap.Modal(document.getElementById(modalId));
+        modal.show();
+    }
+    
+    // Функция для закрытия модального окна
+    function hideModal(modalId) {
+        const modal = bootstrap.Modal.getInstance(document.getElementById(modalId));
+        if (modal) {
+            modal.hide();
+        }
+    }
+    
+    // Функция для копирования текста в буфер обмена
+    function copyToClipboard(text) {
+        navigator.clipboard.writeText(text).then(() => {
+            showToast('Текст скопирован в буфер обмена', 'success');
+        }).catch(err => {
+            console.error('Ошибка копирования:', err);
+            showToast('Не удалось скопировать текст', 'danger');
+        });
+    }
+    
+    // Функция для показа тостов (уведомлений)
+    function showToast(message, type = 'info') {
+        const toastContainer = document.getElementById('toast-container') || createToastContainer();
+        const toastId = 'toast-' + Date.now();
+        
+        const toast = document.createElement('div');
+        toast.id = toastId;
+        toast.className = `toast align-items-center text-bg-${type} border-0`;
+        toast.setAttribute('role', 'alert');
+        toast.setAttribute('aria-live', 'assertive');
+        toast.setAttribute('aria-atomic', 'true');
+        
+        toast.innerHTML = `
+            <div class="d-flex">
+                <div class="toast-body">
+                    ${type === 'success' ? '✅' : type === 'danger' ? '❌' : 'ℹ️'} ${message}
+                </div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+            </div>
+        `;
+        
+        toastContainer.appendChild(toast);
+        
+        const bsToast = new bootstrap.Toast(toast, {
+            animation: true,
+            autohide: true,
+            delay: 5000
+        });
+        
+        bsToast.show();
+        
+        toast.addEventListener('hidden.bs.toast', () => {
+            toast.remove();
+        });
+    }
+    
+    // Создать контейнер для тостов
+    function createToastContainer() {
+        const container = document.createElement('div');
+        container.id = 'toast-container';
+        container.className = 'toast-container position-fixed top-0 end-0 p-3';
+        container.style.zIndex = '9999';
+        document.body.appendChild(container);
+        return container;
+    }
+    
+    // Добавить кнопку "Наверх" на страницу
+    function addBackToTopButton() {
+        const button = document.createElement('button');
+        button.id = 'back-to-top';
+        button.className = 'btn btn-primary-gradient rounded-circle position-fixed bottom-3 end-3 shadow-lg';
+        button.style.width = '50px';
+        button.style.height = '50px';
+        button.style.zIndex = '999';
+        button.innerHTML = '<i class="bi bi-arrow-up"></i>';
+        button.title = 'Наверх';
+        
+        button.addEventListener('click', scrollToTop);
+        
+        // Показать/скрыть кнопку при скролле
+        window.addEventListener('scroll', () => {
+            if (window.pageYOffset > 300) {
+                button.style.opacity = '1';
+                button.style.transform = 'translateY(0)';
+            } else {
+                button.style.opacity = '0';
+                button.style.transform = 'translateY(20px)';
+            }
+        });
+        
+        // Изначально скрыть
+        button.style.opacity = '0';
+        button.style.transform = 'translateY(20px)';
+        button.style.transition = 'opacity 0.3s, transform 0.3s';
+        
+        document.body.appendChild(button);
+    }
+    
+    // Инициализация при загрузке страницы
+    document.addEventListener('DOMContentLoaded', function() {
+        addBackToTopButton();
+        createToastContainer();
+        
+        // Анимация для навигации при скролле
+        const navbar = document.querySelector('.navbar');
+        window.addEventListener('scroll', () => {
+            if (window.pageYOffset > 50) {
+                navbar.classList.add('scrolled');
+            } else {
+                navbar.classList.remove('scrolled');
+            }
+        });
+        
+        // Инициализация тултипов
+        const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]');
+        const tooltipList = [...tooltipTriggerList].map(tooltipTriggerEl => new bootstrap.Tooltip(tooltipTriggerEl));
+        
+        // Инициализация попапов
+        const popoverTriggerList = document.querySelectorAll('[data-bs-toggle="popover"]');
+        const popoverList = [...popoverTriggerList].map(popoverTriggerEl => new bootstrap.Popover(popoverTriggerEl));
+    });
+    
+    // Функция для форматирования даты
+    function formatDate(dateString) {
+        const date = new Date(dateString);
+        return date.toLocaleDateString('ru-RU', {
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+        });
+    }
+    
+    // Функция для обрезки текста
+    function truncateText(text, maxLength = 100) {
+        if (text.length <= maxLength) return text;
+        return text.substring(0, maxLength) + '...';
+    }
+    
+    // Функция для добавления задержки
+    function delay(ms) {
+        return new Promise(resolve => setTimeout(resolve, ms));
+    }
+    </script>
+    
+    <!-- Дополнительные скрипты для всех страниц -->
+    <script>
+    // Загрузка аватара пользователя
+    function loadUserAvatar() {
+        {% if current_user.is_authenticated %}
+        const avatarContainer = document.querySelector('.user-avatar');
+        if (avatarContainer) {
+            // Здесь можно добавить загрузку реального аватара
+            avatarContainer.innerHTML = `
+                <div class="bg-primary-gradient text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                    <span class="fs-5">{{ current_user.username[0] | upper }}</span>
+                </div>
+            `;
+        }
+        {% endif %}
+    }
+    
+    // Проверка интернет-соединения
+    function checkInternetConnection() {
+        if (!navigator.onLine) {
+            showToast('Отсутствует интернет-соединение', 'warning');
+        }
+    }
+    
+    // Проверка версии браузера
+    function checkBrowserCompatibility() {
+        const isOldBrowser = !('fetch' in window) || !('Promise' in window);
+        if (isOldBrowser) {
+            showToast('Ваш браузер устарел. Рекомендуем обновить.', 'warning');
+        }
+    }
+    
+    // Инициализация при загрузке
+    window.addEventListener('load', () => {
+        loadUserAvatar();
+        checkInternetConnection();
+        checkBrowserCompatibility();
+    });
+    
+    // Мониторинг онлайн/офлайн статуса
+    window.addEventListener('online', () => {
+        showToast('Интернет-соединение восстановлено', 'success');
+    });
+    
+    window.addEventListener('offline', () => {
+        showToast('Интернет-соединение потеряно', 'danger');
+    });
+    </script>
+    
     {% block extra_js %}{% endblock %}
 </body>
 </html>

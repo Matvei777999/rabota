@@ -245,14 +245,14 @@
                             <i class="bi bi-archive me-1"></i> Архив
                         </a>
                     </li>
-                    {% if current_user.is_authenticated and current_user.is_admin() %}
-                    <li class="nav-item mx-1">
-                        <a class="nav-link btn btn-danger-gradient btn-sm rounded-pill px-3 {% if request.endpoint == 'admin.admin_dashboard' %}active fw-bold{% endif %}" 
-                           href="{{ url_for('admin.admin_dashboard') }}">
-                            <i class="bi bi-shield-lock me-1"></i> Админ
-                        </a>
-                    </li>
-                    {% endif %}
+                {% if current_user.is_authenticated and current_user.is_admin() %}
+                <li class="nav-item mx-1">
+                    <a class="nav-link btn btn-danger btn-sm rounded-pill px-3 {% if request.endpoint == 'admin.admin_dashboard' %}active fw-bold{% endif %}" 
+                       href="{{ url_for('admin.admin_dashboard') }}">
+                        <i class="bi bi-shield-lock me-1"></i> АДМИН-ПАНЕЛЬ
+                    </a>
+                </li>
+                {% endif %}
                 </ul>
                 
                 <ul class="navbar-nav">
@@ -399,11 +399,11 @@
     <!-- Font Awesome Icons (fallback) -->
     <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
     
-    <!-- Custom JS -->
-    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <!-- Финальные исправления CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/fixes.css') }}">
     
-    <!-- Система реакций с ограничением одной реакции -->
-    <script src="{{ url_for('static', filename='js/reactions.js') }}"></script>
+    <!-- Финальные исправления JavaScript -->
+    <script src="{{ url_for('static', filename='js/presentation_fixes.js') }}"></script>
     
     <!-- Глобальные JavaScript функции -->
     <script>

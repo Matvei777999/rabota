@@ -167,267 +167,88 @@
 {% endblock %}
 
 {% block extra_js %}
-<!-- Leaflet CSS и JS -->
+<!-- Leaflet -->
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
-<!-- Простая и надежная версия карты -->
-<script src="{{ url_for('static', filename='js/map_simple.js') }}"></script>
+<!-- Финальная рабочая версия карты -->
+<script src="{{ url_for('static', filename='js/map_final.js') }}"></script>
 
-<style>
-/* Карта на весь экран */
-#map {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100vh;
-    z-index: 1;
-    background: #f8f9fa;
-}
-
-/* Панели на карте */
-.map-panel {
-    position: fixed;
-    z-index: 1000;
-    background: rgba(255, 255, 255, 0.95);
-    border-radius: 12px;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.15);
-    border: 1px solid rgba(0,0,0,0.1);
-}
-
-/* Панель фильтров - справа сверху */
-.map-panel-filters {
-    top: 80px;
-    right: 20px;
-    width: 280px;
-    max-height: 80vh;
-    overflow-y: auto;
-}
-
-/* Панель статистики - слева сверху */
-.map-panel-stats {
-    top: 80px;
-    left: 20px;
-    width: 240px;
-}
-
-/* Кнопка добавления - справа снизу */
-.map-panel-add {
-    bottom: 30px;
-    right: 30px;
-}
-
-.map-panel-add .btn {
-    border-radius: 50px;
-    padding: 12px 24px;
-    font-weight: 600;
-    background: linear-gradient(135deg, #28a745 0%, #20c997 100%) !important;
-    color: white !important;
-    border: none !important;
-    box-shadow: 0 4px 15px rgba(40, 167, 69, 0.3);
-}
-
-.map-panel-add .btn:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(40, 167, 69, 0.4);
-}
-
-/* Кнопки фильтров */
-.filter-status.active {
-    background-color: #e9ecef !important;
-    border-color: #495057 !important;
-    font-weight: bold;
-}
-
-/* Адаптивность */
-@media (max-width: 768px) {
-    .map-panel-filters {
-        top: 70px;
-        right: 10px;
-        left: 10px;
-        width: auto;
-    }
-    
-    .map-panel-stats {
-        top: auto;
-        bottom: 100px;
-        left: 10px;
-        right: 10px;
-        width: auto;
-    }
-    
-    .map-panel-add {
-        bottom: 20px;
-        right: 20px;
-        left: 20px;
-    }
-    
-    .map-panel-add .btn {
-        width: 100%;
-    }
-}
-
-/* Заглушка если карта не загрузилась */
-#map::after {
-    content: "Загрузка карты...";
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    color: #666;
-    font-size: 18px;
-    display: none;
-}
-
-#map.loading::after {
-    display: block;
-}
-
-#map.error::after {
-    content: "Ошибка загрузки карты. Обновите страницу.";
-    color: #dc3545;
-}
-</style>
+<!-- Финальные исправления CSS -->
+<link rel="stylesheet" href="{{ url_for('static', filename='css/fixes.css') }}">
 
 <script>
-// Функция для превью изображения в модальном окне
-function previewMapImage(event) {
-    const file = event.target.files[0];
-    if (file) {
-        // Проверяем размер файла
-        if (file.size > 16 * 1024 * 1024) {
-            alert('Файл слишком большой. Максимум 16 МБ.');
-            event.target.value = '';
-            document.getElementById('mapImagePreview').style.display = 'none';
-            return;
-        }
-        
-        // Проверяем тип файла
-        if (!file.type.startsWith('image/')) {
-            alert('Пожалуйста, выберите изображение.');
-            event.target.value = '';
-            document.getElementById('mapImagePreview').style.display = 'none';
-            return;
-        }
-        
-        const reader = new FileReader();
-        reader.onload = function(e) {
-            document.getElementById('mapPreviewImg').src = e.target.result;
-            document.getElementById('mapImagePreview').style.display = 'block';
-        };
-        reader.readAsDataURL(file);
-    }
-}
-
-// Инициализация модального окна для добавления жалобы
+// Дополнительные функции для карты
 document.addEventListener('DOMContentLoaded', function() {
+    // Инициализация фильтров
+    document.querySelectorAll('.filter-status').forEach(btn => {
+        btn.addEventListener('click', function() {
+            this.classList.toggle('active');
+            // Можно добавить фильтрацию здесь
+        });
+    });
+    
+    // Поиск
+    document.getElementById('searchInput')?.addEventListener('input', function() {
+        // Поисковая логика
+    });
+    
+    // Категории
+    document.getElementById('categoryFilter')?.addEventListener('change', function() {
+        // Фильтрация по категории
+    });
+    
+    // Модальное окно добавления жалобы
     const modal = document.getElementById('addFromMapModal');
     if (modal) {
         modal.addEventListener('show.bs.modal', function() {
-            // При открытии модального окна предлагаем использовать текущее местоположение
             setTimeout(() => {
-                if (window.userLocation && map) {
-                    // Автоматически предлагаем использовать текущее местоположение
-                    const shouldUseCurrent = confirm('Использовать ваше текущее местоположение для жалобы?');
-                    if (shouldUseCurrent) {
-                        useCurrentLocationInModal();
-                    }
-                } else if (map) {
-                    // Если местоположение еще не определено, пытаемся определить
-                    if (typeof autoLocateUser === 'function') {
-                        autoLocateUser();
+                if (window.userLocation) {
+                    if (confirm('Использовать ваше текущее местоположение?')) {
+                        document.getElementById('map_latitude').value = window.userLocation.lat;
+                        document.getElementById('map_longitude').value = window.userLocation.lng;
+                        
+                        const locationDisplay = document.getElementById('selectedLocation');
+                        if (locationDisplay) {
+                            locationDisplay.innerHTML = `
+                                <div class="text-center">
+                                    <span class="badge bg-success mb-2">📍 Используется ваше местоположение</span>
+                                    <div class="small">
+                                        <div><strong>Широта:</strong> ${window.userLocation.lat.toFixed(6)}</div>
+                                        <div><strong>Долгота:</strong> ${window.userLocation.lng.toFixed(6)}</div>
+                                    </div>
+                                </div>
+                            `;
+                        }
                     }
                 }
             }, 300);
         });
         
         modal.addEventListener('hidden.bs.modal', function() {
-            // Очищаем временный маркер при закрытии
-            if (window.tempMarker && map) {
-                map.removeLayer(window.tempMarker);
-                window.tempMarker = null;
-            }
-            
-            // Сбрасываем форму
+            // Сброс формы
             document.getElementById('map_latitude').value = '';
             document.getElementById('map_longitude').value = '';
-            document.getElementById('mapImagePreview').style.display = 'none';
-            document.getElementById('mapPreviewImg').src = '';
             
             const locationDisplay = document.getElementById('selectedLocation');
             if (locationDisplay) {
-                locationDisplay.innerHTML = '<small class="text-muted">📍 Выберите местоположение выше или кликните на карту</small>';
+                locationDisplay.innerHTML = '<small class="text-muted">📍 Выберите местоположение</small>';
             }
         });
     }
     
-    // Настройка фильтров
-    document.querySelectorAll('.filter-status').forEach(btn => {
-        btn.addEventListener('click', function() {
-            this.classList.toggle('active');
-            // Здесь можно добавить фильтрацию, если нужно
-        });
-    });
+    // Превью изображения
+    window.previewMapImage = function(event) {
+        const file = event.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById('mapPreviewImg').src = e.target.result;
+                document.getElementById('mapImagePreview').style.display = 'block';
+            };
+            reader.readAsDataURL(file);
+        }
+    };
 });
-
-// Функция для обновления выбранного местоположения
-function updateSelectedLocation(lat, lng) {
-    document.getElementById('map_latitude').value = lat;
-    document.getElementById('map_longitude').value = lng;
-    
-    const locationDisplay = document.getElementById('selectedLocation');
-    if (locationDisplay) {
-        locationDisplay.innerHTML = `
-            <div class="text-center">
-                <span class="badge bg-success mb-2">📍 Местоположение выбрано</span>
-                <div class="small">
-                    <div><strong>Широта:</strong> ${lat.toFixed(6)}</div>
-                    <div><strong>Долгота:</strong> ${lng.toFixed(6)}</div>
-                </div>
-            </div>
-        `;
-    }
-}
-
-// Функция для использования текущего местоположения в модальном окне
-function useCurrentLocationInModal() {
-    if (window.userLocation) {
-        updateSelectedLocation(window.userLocation.lat, window.userLocation.lng);
-        
-        // Показываем уведомление
-        if (typeof showToast === 'function') {
-            showToast('Используется ваше текущее местоположение', 'success');
-        }
-    } else {
-        // Если местоположение еще не определено, пытаемся определить
-        if (typeof autoLocateUser === 'function') {
-            autoLocateUser();
-            setTimeout(() => {
-                if (window.userLocation) {
-                    updateSelectedLocation(window.userLocation.lat, window.userLocation.lng);
-                }
-            }, 2000);
-        }
-    }
-}
-
-// Глобальные функции для использования в HTML
-window.resetAllFilters = function() {
-    document.querySelectorAll('.filter-status').forEach(btn => btn.classList.remove('active'));
-    document.getElementById('categoryFilter').value = '';
-    document.getElementById('searchInput').value = '';
-    // Здесь можно добавить перезагрузку жалоб
-};
-
-window.zoomToAllMarkers = function() {
-    if (window.markers && window.markers.length > 0 && window.map) {
-        const group = L.featureGroup(window.markers);
-        window.map.fitBounds(group.getBounds().pad(0.1));
-        if (typeof showToast === 'function') {
-            showToast('Показаны все маркеры', 'info');
-        }
-    }
-};
 </script>
 {% endblock %}

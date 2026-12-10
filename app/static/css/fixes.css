@@ -1,0 +1,297 @@
+/* ============================================
+   ФИНАЛЬНЫЕ ИСПРАВЛЕНИЯ ДЛЯ ПРЕЗЕНТАЦИИ
+   ============================================ */
+
+/* 1. ИСПРАВЛЕНИЕ КАРТЫ */
+#map {
+    width: 100%;
+    height: 500px;
+    border-radius: 10px;
+    border: 2px solid #dee2e6;
+    background: #f8f9fa;
+    position: relative;
+    margin: 20px 0;
+}
+
+#map.loading::after {
+    content: "Загрузка карты...";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    color: #6c757d;
+    font-size: 16px;
+}
+
+#map.error {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 20px;
+}
+
+/* Панели на карте - упрощенные */
+.map-panel {
+    position: absolute;
+    z-index: 1000;
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    border: 1px solid #dee2e6;
+    padding: 10px;
+}
+
+.map-panel-filters {
+    top: 70px;
+    right: 15px;
+    width: 250px;
+}
+
+.map-panel-stats {
+    top: 70px;
+    left: 15px;
+    width: 200px;
+}
+
+.map-panel-add {
+    bottom: 20px;
+    right: 20px;
+}
+
+/* 2. ИСПРАВЛЕНИЕ МЕНЮ (сделаем меньше) */
+.navbar {
+    padding: 8px 0 !important;
+    background: white !important;
+    border-bottom: 1px solid #dee2e6 !important;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05) !important;
+}
+
+.navbar-brand {
+    font-size: 1.2rem !important;
+    padding: 5px 0 !important;
+}
+
+.navbar-brand:before {
+    font-size: 1.4rem !important;
+}
+
+.nav-link {
+    padding: 6px 12px !important;
+    font-size: 0.9rem !important;
+    margin: 0 2px !important;
+}
+
+.nav-link.btn {
+    padding: 5px 12px !important;
+    font-size: 0.85rem !important;
+}
+
+/* Уменьшаем кнопки в навигации */
+.btn-sm {
+    padding: 4px 10px !important;
+    font-size: 0.85rem !important;
+}
+
+/* 3. ИСПРАВЛЕНИЕ ГЛАВНОГО ЗАГОЛОВКА */
+.bg-primary-gradient {
+    padding: 40px 0 !important;
+}
+
+.hero-animation h1 {
+    font-size: 2.2rem !important;
+    margin-bottom: 15px !important;
+}
+
+.hero-animation h1 span {
+    padding: 10px 20px !important;
+    background: rgba(0, 0, 0, 0.8) !important;
+    border-radius: 12px !important;
+    font-size: 2rem !important;
+}
+
+.hero-subtitle-wrapper p {
+    font-size: 1.1rem !important;
+    line-height: 1.5 !important;
+    margin-bottom: 25px !important;
+}
+
+.hero-subtitle-wrapper p span {
+    padding: 8px 15px !important;
+    background: rgba(0, 0, 0, 0.7) !important;
+}
+
+.hero-buttons .btn {
+    font-size: 1rem !important;
+    padding: 10px 20px !important;
+    margin: 5px !important;
+}
+
+/* 4. ИСПРАВЛЕНИЕ АДМИН-ПАНЕЛИ */
+/* Переименуем "Админ" в "Админ-панель" через JS */
+.card-header.bg-danger {
+    background: linear-gradient(135deg, #dc3545 0%, #c82333 100%) !important;
+}
+
+/* Улучшаем таблицы в админке */
+.table-responsive {
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.table {
+    margin-bottom: 0;
+}
+
+.table th {
+    background: #f8f9fa;
+    font-weight: 600;
+    padding: 12px !important;
+}
+
+.table td {
+    padding: 10px 12px !important;
+    vertical-align: middle;
+}
+
+/* Кнопки в админке */
+.btn-admin {
+    padding: 5px 10px !important;
+    font-size: 0.85rem !important;
+    margin: 2px !important;
+}
+
+/* 5. УПРОЩЕНИЕ КАРТОЧЕК */
+.card {
+    border: 1px solid #dee2e6 !important;
+    border-radius: 10px !important;
+    transition: transform 0.2s, box-shadow 0.2s !important;
+}
+
+.card:hover {
+    transform: translateY(-2px) !important;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1) !important;
+}
+
+.card-header {
+    padding: 12px 15px !important;
+    font-weight: 600 !important;
+}
+
+.card-body {
+    padding: 15px !important;
+}
+
+/* 6. УЛУЧШЕНИЯ ДЛЯ ФОРМ */
+.form-control, .form-select {
+    border: 2px solid #dee2e6 !important;
+    border-radius: 6px !important;
+    padding: 8px 12px !important;
+}
+
+.form-control:focus, .form-select:focus {
+    border-color: #4f46e5 !important;
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1) !important;
+}
+
+/* 7. АДАПТИВНОСТЬ */
+@media (max-width: 768px) {
+    /* Меню на мобильных */
+    .navbar-collapse {
+        background: white;
+        border-radius: 8px;
+        border: 1px solid #dee2e6;
+        margin-top: 10px;
+        padding: 10px;
+    }
+    
+    /* Карта на мобильных */
+    #map {
+        height: 400px;
+    }
+    
+    .map-panel-filters,
+    .map-panel-stats {
+        position: relative;
+        width: 100%;
+        margin-bottom: 10px;
+        top: auto;
+        left: auto;
+        right: auto;
+    }
+    
+    /* Главный заголовок на мобильных */
+    .hero-animation h1 {
+        font-size: 1.8rem !important;
+    }
+    
+    .hero-animation h1 span {
+        padding: 8px 15px !important;
+        font-size: 1.6rem !important;
+    }
+    
+    .hero-buttons {
+        flex-direction: column;
+    }
+    
+    .hero-buttons .btn {
+        width: 100%;
+        margin: 5px 0 !important;
+    }
+}
+
+/* 8. УЛУЧШЕНИЯ ДЛЯ ПРЕЗЕНТАЦИИ */
+.presentation-mode {
+    /* Плавные переходы */
+    * {
+        transition: all 0.2s ease;
+    }
+    
+    /* Выделение активных элементов */
+    .btn-primary, .btn-success {
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .btn-primary::after, .btn-success::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+        transition: left 0.5s;
+    }
+    
+    .btn-primary:hover::after, .btn-success:hover::after {
+        left: 100%;
+    }
+}
+
+/* 9. ФИКС ДЛЯ ТЕКСТА */
+.text-nowrap {
+    white-space: nowrap;
+}
+
+.text-truncate {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* 10. УЛУЧШЕНИЕ ПРОГРЕСС БАРОВ */
+.progress {
+    height: 20px;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.progress-bar {
+    font-size: 0.85rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}

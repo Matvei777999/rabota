@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block title %}Личный кабинет — {{ current_user.username }}{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>Личный кабинет</h2>
+
+    <!-- Инфо о пользователе -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <h5>👤 {{ current_user.username }}</h5>
+                    <p class="text-muted mb-1">📧 {{ current_user.email }}</p>
+                    <p class="text-muted mb-1">📅 На сайте с {{ current_user.date_joined.strftime('%d.%m.%Y') }}</p>
+                    <p class="text-muted mb-1">
+                        🛡 Роль: <span class="badge {% if current_user.is_admin() %}bg-danger{% else %}bg-secondary{% endif %}">
+                            {{ 'Администратор' if current_user.is_admin() else 'Житель' }}
+                        </span>
+                    </p>
+                </div>
+                <div class="col-md-6 text-end">
+                    {% if unread_count > 0 %}
+                    <p class="text-danger">
+                        🔔 <strong>{{ unread_count }}</strong> непрочитанных уведомлений
+                    </p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Мои жалобы -->
+    <h4 class="mb-3">Мои жалобы</h4>
+    {% if complaints %}
+    <div class="table-responsive">
+        <table class="table table-hover card shadow-sm">
+            <thead class="table-light">
+                <tr>
+                    <th>Заголовок</th>
+                    <th>Категория</th>
+                    <th>Фото</th>
+                    <th>Статус</th>
+                    <th>Дата</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for complaint in complaints %}
+                <tr>
+                    <td>
+                        {% if complaint.image_path %}
+                        <i class="bi bi-image text-primary me-1" title="Есть фото"></i>
+                        {% endif %}
+                        {{ complaint.title }}
+                    </td>
+                    <td><span class="badge bg-secondary">{{ complaint.category }}</span></td>
+                    <td>
+                        {% if complaint.image_path %}
+                        <a href="{{ url_for('static', filename='uploads/' + complaint.image_path) }}"
+                           target="_blank" class="btn btn-sm btn-outline-info" title="Открыть фото">
+                            📷 Смотреть
+                        </a>
+                        {% else %}
+                        <span class="text-muted small">Нет</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if complaint.status == 'решено' %}
+                        <span class="badge bg-success">Решено</span>
+                        {% elif complaint.status == 'в работе' %}
+                        <span class="badge bg-warning text-dark">В работе</span>
+                        {% else %}
+                        <span class="badge bg-danger">Принято</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ complaint.created_at.strftime('%d.%m.%Y') }}</td>
+                    <td>
+                        <a href="{{ url_for('complaints.complaint_detail', id=complaint.id) }}"
+                           class="btn btn-sm btn-outline-primary">Подробнее</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="alert alert-info">
+        У вас пока нет жалоб. <a href="{{ url_for('complaints.create_complaint') }}">Подать жалобу</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

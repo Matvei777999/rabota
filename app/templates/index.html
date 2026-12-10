@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+
+{% block title %}Главная — Жалобы жителей{% endblock %}
+
+{% block content %}
+<!-- Hero секция -->
+<div class="bg-primary-gradient text-white py-6 position-relative overflow-hidden">
+    <!-- Фоновые элементы для глубины -->
+    <div class="position-absolute top-0 start-0 w-100 h-100" style="background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.05) 100%); z-index: 1;"></div>
+    
+    <div class="container text-center position-relative" style="z-index: 2;">
+        <div class="hero-animation mb-4">
+            <div class="position-relative d-inline-block">
+                <!-- Основной заголовок - очень заметный -->
+                <div class="mb-4">
+                    <h1 class="display-2 fw-bold mb-3 text-white text-shadow-lg" style="text-shadow: 0 2px 10px rgba(0,0,0,0.3), 0 4px 20px rgba(0,0,0,0.2);">
+                        <span class="d-block bg-dark bg-opacity-50 py-3 px-5 rounded-3 d-inline-block">
+                            🚨 <span class="text-warning">СООБЩИТЕ О ПРОБЛЕМЕ</span>
+                        </span>
+                    </h1>
+                </div>
+                
+                <!-- Подзаголовок -->
+                <div class="hero-subtitle-wrapper mb-5">
+                    <p class="lead mb-4 fs-4 fw-medium" style="text-shadow: 0 1px 3px rgba(0,0,0,0.3);">
+                        <span class="bg-dark bg-opacity-75 py-2 px-4 rounded-3 d-inline-block">
+                            🏘️ <strong class="text-warning">Жители знают, где нужен ремонт.</strong> Подайте жалобу с фото и координатами —
+                            городские службы получат заявку по категории и району.
+                        </span>
+                    </p>
+                    <div class="hero-underline"></div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Основные кнопки -->
+        <div class="d-flex justify-content-center gap-3 flex-wrap hero-buttons mb-5">
+            {% if current_user.is_authenticated %}
+            <a href="{{ url_for('complaints.create_complaint') }}" class="btn btn-warning btn-lg btn-pulse shadow-lg px-5 py-3 fw-bold border-3 border-white">
+                <i class="bi bi-plus-circle me-2"></i> ✍️ ПОДАТЬ ЖАЛОБУ
+            </a>
+            {% else %}
+            <a href="{{ url_for('auth.register') }}" class="btn btn-warning btn-lg btn-pulse shadow-lg px-5 py-3 fw-bold border-3 border-white">
+                <i class="bi bi-person-plus me-2"></i> 🚀 ЗАРЕГИСТРИРОВАТЬСЯ
+            </a>
+            {% endif %}
+            <a href="{{ url_for('main.map_page') }}" class="btn btn-outline-light btn-lg border-3 border-white shadow px-5 py-3 fw-bold">
+                <i class="bi bi-geo-alt me-2"></i> 🗺️ НАЙТИ НА КАРТЕ
+            </a>
+        </div>
+        
+        <!-- Индикатор важности -->
+        <div class="mt-5 pt-4 bg-dark bg-opacity-50 py-3 px-4 rounded-3">
+            <h4 class="text-white mb-3">📊 Уровни важности жалоб:</h4>
+            <div class="d-flex justify-content-center align-items-center gap-4 flex-wrap">
+                <div class="d-flex align-items-center">
+                    <div class="importance-marker bg-danger-gradient"></div>
+                    <span class="ms-2 text-white">Критически важно</span>
+                </div>
+                <div class="d-flex align-items-center">
+                    <div class="importance-marker bg-warning-gradient"></div>
+                    <span class="ms-2 text-white">Срочно</span>
+                </div>
+                <div class="d-flex align-items-center">
+                    <div class="importance-marker bg-primary-gradient"></div>
+                    <span class="ms-2 text-white">Важно</span>
+                </div>
+                <div class="d-flex align-items-center">
+                    <div class="importance-marker bg-info-gradient"></div>
+                    <span class="ms-2 text-white">Нормально</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Статистика -->
+<div class="container mt-5">
+    <div class="row text-center mb-4">
+        <div class="col-md-3 col-6 mb-3">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <h3 class="text-primary">{{ total_complaints }}</h3>
+                    <p class="text-muted mb-0">Всего жалоб</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <h3 class="text-danger">{{ pending_count }}</h3>
+                    <p class="text-muted mb-0">Ожидают</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <h3 class="text-warning">{{ in_progress_count }}</h3>
+                    <p class="text-muted mb-0">В работе</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <h3 class="text-success">{{ resolved_count }}</h3>
+                    <p class="text-muted mb-0">Решено</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Архив решённых жалоб -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow-sm border-success">
+                <div class="card-body d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="mb-1">
+                            <i class="bi bi-archive"></i> Архив решённых жалоб
+                        </h5>
+                        <p class="text-muted mb-0">
+                            Посмотрите, как были решены проблемы жителей
+                        </p>
+                    </div>
+                    <a href="{{ url_for('complaints.complaint_archived') }}" class="btn btn-success btn-lg">
+                        <i class="bi bi-archive"></i> Открыть архив
+                        <span class="badge bg-light text-success ms-2">{{ resolved_count }}</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Последние жалобы -->
+    <h3 class="mb-3">Последние жалобы</h3>
+    {% if recent_complaints %}
+    <div class="row">
+        {% for complaint in recent_complaints %}
+        <div class="col-md-6 col-lg-4 mb-3">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title">
+                        <a href="{{ url_for('complaints.complaint_detail', id=complaint.id) }}"
+                           class="text-decoration-none text-dark">
+                            {{ complaint.title }}
+                        </a>
+                    </h5>
+                    <p class="card-text text-muted small">
+                        {{ complaint.description[:100] }}{% if complaint.description|length > 100 %}...{% endif %}
+                    </p>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <small class="text-muted">{{ complaint.created_at.strftime('%d.%m.%Y') }}</small>
+                        {% if complaint.status == 'решено' %}
+                        <span class="badge bg-success">Решено</span>
+                        {% elif complaint.status == 'в работе' %}
+                        <span class="badge bg-warning text-dark">В работе</span>
+                        {% else %}
+                        <span class="badge bg-danger">Принято</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    <div class="text-center mt-3">
+        <a href="{{ url_for('complaints.complaint_list') }}" class="btn btn-outline-primary">
+            Смотреть все жалобы →
+        </a>
+    </div>
+    {% else %}
+    <div class="alert alert-info text-center">
+        Жалоб пока нет. Будьте первым и сообщите о проблеме!
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+

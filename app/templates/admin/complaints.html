@@ -1,0 +1,1054 @@
+{% extends "base.html" %}
+
+{% block title %}Управление жалобами с рейтингом — Админ{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="mb-0">
+            <span class="bg-primary-gradient text-white rounded px-3 py-2 d-inline-block me-2">📋</span>
+            <span class="align-middle">Управление жалобами <span class="text-primary fw-bold">+ рейтинг</span></span>
+        </h2>
+        <div class="d-flex align-items-center gap-3">
+            <div class="text-end">
+                <span class="text-muted d-block small">Всего жалоб:</span>
+                <strong class="fs-4">{{ pagination.total }}</strong>
+            </div>
+            <div class="text-end border-start ps-3">
+                <span class="text-muted d-block small">Средний рейтинг:</span>
+                <strong class="fs-4" id="averageRating">0.0</strong>
+            </div>
+        </div>
+    </div>
+
+    <!-- Информационная панель о рейтинге -->
+    <div class="card bg-gradient-light border-primary border-2 mb-4">
+        <div class="card-body py-3">
+            <div class="d-flex align-items-center">
+                <div class="flex-shrink-0 me-3">
+                    <div class="bg-warning-gradient text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
+                        <span class="fs-4">⭐</span>
+                    </div>
+                </div>
+                <div class="flex-grow-1">
+                    <h5 class="mb-1 fw-bold text-warning">Новая функция: Управление рейтингом жалоб</h5>
+                    <p class="mb-0 text-muted">
+                        Теперь вы можете повышать рейтинг важных жалоб для привлечения большего внимания. Высокий рейтинг = высокая приоритетность!
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Фильтры -->
+    <form method="GET" class="mb-4">
+        <div class="row g-2 align-items-center">
+            <div class="col-md-3">
+                <select name="category" class="form-select form-select-lg" onchange="this.form.submit()">
+                    <option value="">Все категории</option>
+                    <option value="мусор" {% if request.args.get('category') == 'мусор' %}selected{% endif %}>🗑 Мусор</option>
+                    <option value="дороги" {% if request.args.get('category') == 'дороги' %}selected{% endif %}>🛣 Дороги</option>
+                    <option value="освещение" {% if request.args.get('category') == 'освещение' %}selected{% endif %}>💡 Освещение</option>
+                    <option value="реклама" {% if request.args.get('category') == 'реклама' %}selected{% endif %}>📢 Реклама</option>
+                    <option value="подъезды" {% if request.args.get('category') == 'подъезды' %}selected{% endif %}>🚪 Подъезды</option>
+                    <option value="торговля" {% if request.args.get('category') == 'торговля' %}selected{% endif %}>🏪 Торговля</option>
+                    <option value="животные" {% if request.args.get('category') == 'животные' %}selected{% endif %}>🐾 Животные</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="status" class="form-select form-select-lg" onchange="this.form.submit()">
+                    <option value="">Все статусы</option>
+                    <option value="принято" {% if request.args.get('status') == 'принято' %}selected{% endif %}>🔴 Принято</option>
+                    <option value="в работе" {% if request.args.get('status') == 'в работе' %}selected{% endif %}>🟡 В работе</option>
+                    <option value="решено" {% if request.args.get('status') == 'решено' %}selected{% endif %}>🟢 Решено</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="rating" class="form-select form-select-lg" onchange="this.form.submit()">
+                    <option value="">Все рейтинги</option>
+                    <option value="5" {% if request.args.get('rating') == '5' %}selected{% endif %}>⭐⭐⭐⭐⭐ (5)</option>
+                    <option value="4" {% if request.args.get('rating') == '4' %}selected{% endif %}>⭐⭐⭐⭐ (4+)</option>
+                    <option value="3" {% if request.args.get('rating') == '3' %}selected{% endif %}>⭐⭐⭐ (3+)</option>
+                    <option value="2" {% if request.args.get('rating') == '2' %}selected{% endif %}>⭐⭐ (2+)</option>
+                    <option value="1" {% if request.args.get('rating') == '1' %}selected{% endif %}>⭐ (1+)</option>
+                    <option value="0" {% if request.args.get('rating') == '0' %}selected{% endif %}>Без рейтинга</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="button" onclick="window.location.href='{{ url_for('admin.admin_complaints') }}'" class="btn btn-outline-secondary btn-lg w-100">
+                    🔄 Сброс
+                </button>
+            </div>
+        </div>
+    </form>
+
+    <!-- Массовые действия -->
+    {% if pagination.items %}
+    <div class="card shadow-lg border-0 mb-4">
+        <div class="card-body py-3">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <form method="POST" action="{{ url_for('admin.bulk_action') }}" class="d-flex gap-3 align-items-center">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                        <span class="fw-bold">Массовые действия:</span>
+                        <select name="action" class="form-select" style="max-width: 250px;">
+                            <option value="">Выберите действие</option>
+                            <option value="accept">⚙ Принять в обработку</option>
+                            <option value="resolve">✓ Отметить решёнными</option>
+                            <option value="pending">🔄 Вернуть на рассмотрение</option>
+                            <option value="rating3">⭐⭐⭐ Установить рейтинг 3</option>
+                            <option value="rating4">⭐⭐⭐⭐ Установить рейтинг 4</option>
+                            <option value="rating5">⭐⭐⭐⭐⭐ Установить рейтинг 5</option>
+                        </select>
+                        <button type="submit" class="btn btn-primary-gradient btn-lg fw-bold px-4">
+                            ✅ Применить
+                        </button>
+                    </form>
+                </div>
+                <div class="col-md-4 text-end">
+                    <button type="button" class="btn btn-success-gradient btn-lg fw-bold px-4" onclick="selectAllComplaints()">
+                        📋 Выбрать все
+                    </button>
+                </div>
+            </div>
+            <div class="mt-2 text-muted small">
+                <span class="fw-bold">Инструкция:</span> Выберите жалобы в таблице → выберите действие → нажмите "Применить"
+            </div>
+        </div>
+    </div>
+
+    <!-- Таблица жалоб -->
+    <div class="card shadow-lg border-0">
+        <div class="card-header bg-gradient-primary text-white py-3">
+            <div class="row align-items-center">
+                <div class="col">
+                    <h4 class="mb-0 fw-bold">📊 Список жалоб с рейтингом</h4>
+                </div>
+                <div class="col-auto">
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="fw-normal">Показано: <strong>{{ pagination.items|length }}</strong></span>
+                        <div class="dropdown">
+                            <button class="btn btn-outline-light btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                📈 Статистика
+                            </button>
+                            <div class="dropdown-menu dropdown-menu-end p-3" style="min-width: 300px;">
+                                <div class="mb-2">
+                                    <small class="text-muted">Приоритет по рейтингу:</small>
+                                    <div class="progress" style="height: 20px;">
+                                        <div class="progress-bar bg-success" style="width: {{ (complaints_with_rating / pagination.total * 100) if pagination.total > 0 else 0 }}%">
+                                            {{ complaints_with_rating }} с рейтингом
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="d-flex justify-content-between small">
+                                    <span>Высокий приоритет (4-5⭐):</span>
+                                    <strong id="highPriorityCount">0</strong>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 40px;">
+                            <input type="checkbox" id="selectAll" title="Выбрать все" onchange="toggleAllCheckboxes(this)">
+                        </th>
+                        <th style="width: 50px;" class="text-center">ID</th>
+                        <th>Заголовок жалобы</th>
+                        <th style="width: 150px;">Рейтинг/Приоритет</th>
+                        <th style="width: 100px;">Автор</th>
+                        <th style="width: 100px;">Категория</th>
+                        <th style="width: 120px;">Статус</th>
+                        <th style="width: 140px;">Дата</th>
+                        <th style="width: 350px;">Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for complaint in pagination.items %}
+                    <tr data-complaint-id="{{ complaint.id }}" data-rating="{{ complaint.priority_rating or 0 }}">
+                        <td>
+                            <input type="checkbox" name="complaint_ids[]" value="{{ complaint.id }}" class="complaint-check" onchange="updateSelection()">
+                        </td>
+                        <td class="text-center">
+                            <span class="badge bg-dark rounded-pill fs-6">{{ complaint.id }}</span>
+                        </td>
+                        <td>
+                            <div class="d-flex align-items-start">
+                                {% if complaint.image_path %}
+                                <div class="flex-shrink-0 me-2">
+                                    <span class="badge bg-info rounded-pill px-2" title="Есть фото">📷</span>
+                                </div>
+                                {% endif %}
+                                <div class="flex-grow-1">
+                                    <a href="{{ url_for('complaints.complaint_detail', id=complaint.id) }}"
+                                       class="text-decoration-none fw-bold text-primary">
+                                        {{ complaint.title[:60] }}{% if complaint.title|length > 60 %}...{% endif %}
+                                    </a>
+                                    <div class="text-muted small mt-1">
+                                        {{ complaint.description[:80] }}{% if complaint.description|length > 80 %}...{% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <!-- Контроллер рейтинга -->
+                            <div class="rating-control" id="ratingControl{{ complaint.id }}">
+                                <div class="rating-stars" id="stars{{ complaint.id }}">
+                                    {% for i in range(1, 6) %}
+                                    <span class="rating-star {% if (complaint.priority_rating or 0) >= i %}active{% endif %}" 
+                                          data-value="{{ i }}"
+                                          onclick="setRating({{ complaint.id }}, {{ i }})">
+                                        {% if (complaint.priority_rating or 0) >= i %}⭐{% else %}☆{% endif %}
+                                    </span>
+                                    {% endfor %}
+                                </div>
+                                <span class="rating-value" id="ratingValue{{ complaint.id }}">
+                                    {{ complaint.priority_rating or 0 }}
+                                </span>
+                                <input type="range" class="rating-slider" 
+                                       min="0" max="5" step="1" 
+                                       value="{{ complaint.priority_rating or 0 }}"
+                                       onchange="setRatingFromSlider({{ complaint.id }}, this.value)"
+                                       id="ratingSlider{{ complaint.id }}">
+                            </div>
+                        </td>
+                        <td>
+                            <span class="badge bg-secondary">{{ complaint.author.username }}</span>
+                        </td>
+                        <td>
+                            <span class="badge bg-primary">{{ complaint.category }}</span>
+                        </td>
+                        <td>
+                            {% if complaint.status == 'решено' %}
+                            <span class="badge bg-success px-3 py-2">🟢 Решено</span>
+                            {% elif complaint.status == 'в работе' %}
+                            <span class="badge bg-warning text-dark px-3 py-2">🟡 В работе</span>
+                            {% else %}
+                            <span class="badge bg-danger px-3 py-2">🔴 Принято</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-muted small">
+                            {{ complaint.created_at.strftime('%d.%m') }}<br>
+                            {{ complaint.created_at.strftime('%H:%M') }}
+                        </td>
+                        <td>
+                            <div class="btn-group-vertical btn-group-sm w-100" role="group">
+                                <div class="d-flex gap-1 mb-1">
+                                    <!-- Просмотр -->
+                                    <a href="{{ url_for('complaints.complaint_detail', id=complaint.id) }}"
+                                       class="btn btn-admin btn-admin-edit flex-fill">
+                                        👁 Просмотр
+                                    </a>
+                                    
+                                    {% if complaint.status == 'принято' %}
+                                    <!-- Принять -->
+                                    <form method="POST" action="{{ url_for('admin.accept_complaint', id=complaint.id) }}"
+                                          class="d-inline flex-fill">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                                        <button type="submit" class="btn btn-admin btn-admin-save w-100">
+                                            ⚙ Принять
+                                        </button>
+                                    </form>
+                                    {% endif %}
+                                </div>
+                                
+                                <div class="d-flex gap-1">
+                                    {% if complaint.status != 'решено' %}
+                                    <!-- Решено -->
+                                    <form method="POST" action="{{ url_for('admin.resolve_complaint', id=complaint.id) }}"
+                                          class="d-inline flex-fill">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                                        <button type="submit" class="btn btn-admin btn-admin-save w-100">
+                                            ✓ Решено
+                                        </button>
+                                    </form>
+                                    {% endif %}
+                                    
+                                    <!-- Статус -->
+                                    <button type="button" class="btn btn-admin btn-admin-edit flex-fill"
+                                            data-bs-toggle="modal" data-bs-target="#statusModal{{ complaint.id }}">
+                                        ✏️ Статус
+                                    </button>
+                                </div>
+                                
+                                <div class="d-flex gap-1 mt-1">
+                                    <!-- Удалить -->
+                                    <form method="POST" action="{{ url_for('complaints.delete_complaint', id=complaint.id) }}"
+                                          class="d-inline flex-fill"
+                                          onsubmit="return confirm('Удалить жалобу #{{ complaint.id }}?');">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                                        <button type="submit" class="btn btn-admin btn-admin-delete w-100">
+                                            🗑 Удалить
+                                        </button>
+                                    </form>
+                                    
+                                    <!-- Фото -->
+                                    {% if complaint.image_path %}
+                                    <a href="{{ url_for('static', filename='uploads/' + complaint.image_path) }}"
+                                       target="_blank" class="btn btn-admin btn-admin-edit flex-fill">
+                                        📷 Фото
+                                    </a>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+
+                    <!-- Модальное окно для смены статуса -->
+                    <div class="modal fade" id="statusModal{{ complaint.id }}" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog modal-lg">
+                            <div class="modal-content">
+                                <div class="modal-header bg-gradient-primary text-white">
+                                    <h5 class="modal-title fw-bold">
+                                        <span class="me-2">⚙️</span> Управление жалобой #{{ complaint.id }}
+                                    </h5>
+                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                </div>
+                                <form method="POST" action="{{ url_for('admin.update_complaint_status', id=complaint.id) }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                                    <div class="modal-body">
+                                        <div class="row">
+                                            <div class="col-md-8">
+                                                <h6 class="fw-bold mb-3">{{ complaint.title }}</h6>
+                                                <p class="text-muted mb-3">{{ complaint.description }}</p>
+                                                
+                                                <div class="mb-4">
+                                                    <label class="form-label fw-bold">🏷 Категория:</label>
+                                                    <select name="category" class="form-select" required>
+                                                        <option value="мусор" {% if complaint.category == 'мусор' %}selected{% endif %}>🗑 Мусор</option>
+                                                        <option value="дороги" {% if complaint.category == 'дороги' %}selected{% endif %}>🛣 Дороги</option>
+                                                        <option value="освещение" {% if complaint.category == 'освещение' %}selected{% endif %}>💡 Освещение</option>
+                                                        <option value="реклама" {% if complaint.category == 'реклама' %}selected{% endif %}>📢 Реклама</option>
+                                                        <option value="подъезды" {% if complaint.category == 'подъезды' %}selected{% endif %}>🚪 Подъезды</option>
+                                                        <option value="торговля" {% if complaint.category == 'торговля' %}selected{% endif %}>🏪 Торговля</option>
+                                                        <option value="животные" {% if complaint.category == 'животные' %}selected{% endif %}>🐾 Животные</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-4 border-start">
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-bold">📊 Текущий рейтинг:</label>
+                                                    <div class="fs-4 text-warning fw-bold text-center" id="modalRating{{ complaint.id }}">
+                                                        {% for i in range(1, 6) %}
+                                                            {% if (complaint.priority_rating or 0) >= i %}⭐{% else %}☆{% endif %}
+                                                        {% endfor %}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="mb-4">
+                                            <label class="form-label fw-bold">📋 Новый статус:</label>
+                                            <select name="status" class="form-select form-select-lg" required>
+                                                <option value="принято" {% if complaint.status == 'принято' %}selected{% endif %}>
+                                                    🔴 Принято
+                                                </option>
+                                                <option value="в работе" {% if complaint.status == 'в работе' %}selected{% endif %}>
+                                                    🟡 В работе
+                                                </option>
+                                                <option value="решено" {% if complaint.status == 'решено' %}selected{% endif %}>
+                                                    🟢 Решено
+                                                </option>
+                                            </select>
+                                        </div>
+                                        
+                                        <div class="mb-4">
+                                            <label class="form-label fw-bold">⭐ Установить рейтинг приоритета:</label>
+                                            <div class="d-flex align-items-center gap-3">
+                                                <input type="range" class="form-range flex-grow-1" 
+                                                       min="0" max="5" step="1" 
+                                                       value="{{ complaint.priority_rating or 0 }}"
+                                                       onchange="updateModalRating({{ complaint.id }}, this.value)"
+                                                       id="modalRatingSlider{{ complaint.id }}">
+                                                <span class="fs-4 fw-bold text-warning" id="modalRatingValue{{ complaint.id }}">
+                                                    {{ complaint.priority_rating or 0 }}/5
+                                                </span>
+                                            </div>
+                                            <input type="hidden" name="priority_rating" id="modalRatingInput{{ complaint.id }}" value="{{ complaint.priority_rating or 0 }}">
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-lg btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                                        <button type="submit" class="btn btn-lg btn-primary-gradient fw-bold px-4">
+                                            💾 Сохранить изменения
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Пагинация -->
+    <nav aria-label="Навигация по жалобам" class="mt-4">
+        <ul class="pagination justify-content-center">
+            {% if pagination.has_prev %}
+            <li class="page-item">
+                <a class="page-link btn btn-outline-primary" href="{{ url_for('admin.admin_complaints', page=pagination.prev_num, status=request.args.get('status'), category=request.args.get('category'), rating=request.args.get('rating')) }}">
+                    ← Предыдущая
+                </a>
+            </li>
+            {% endif %}
+            
+            <li class="page-item disabled">
+                <span class="page-link bg-primary-gradient text-white fw-bold">
+                    Страница {{ pagination.page }} из {{ pagination.pages }}
+                </span>
+            </li>
+            
+            {% if pagination.has_next %}
+            <li class="page-item">
+                <a class="page-link btn btn-outline-primary" href="{{ url_for('admin.admin_complaints', page=pagination.next_num, status=request.args.get('status'), category=request.args.get('category'), rating=request.args.get('rating')) }}">
+                    Следующая →
+                </a>
+            </li>
+            {% endif %}
+        </ul>
+    </nav>
+    
+    {% else %}
+    <div class="alert alert-info text-center py-5">
+        <div class="fs-1 mb-3">📭</div>
+        <h4 class="mb-3">Жалоб пока нет</h4>
+        <p class="text-muted mb-0">Как только появятся жалобы от пользователей, вы сможете управлять ими здесь.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+    <!-- Фильтры -->
+    <form method="GET" class="mb-4">
+        <div class="row g-2 align-items-center">
+            <div class="col-md-4">
+                <select name="category" class="form-select" onchange="this.form.submit()">
+                    <option value="">Все категории</option>
+                    <option value="мусор" {% if request.args.get('category') == 'мусор' %}selected{% endif %}>Мусор</option>
+                    <option value="дороги" {% if request.args.get('category') == 'дороги' %}selected{% endif %}>Дороги</option>
+                    <option value="освещение" {% if request.args.get('category') == 'освещение' %}selected{% endif %}>Освещение</option>
+                    <option value="реклама" {% if request.args.get('category') == 'реклама' %}selected{% endif %}>Реклама</option>
+                    <option value="подъезды" {% if request.args.get('category') == 'подъезды' %}selected{% endif %}>Подъезды</option>
+                    <option value="торговля" {% if request.args.get('category') == 'торговля' %}selected{% endif %}>Торговля</option>
+                    <option value="животные" {% if request.args.get('category') == 'животные' %}selected{% endif %}>Животные</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select name="status" class="form-select" onchange="this.form.submit()">
+                    <option value="">Все статусы</option>
+                    <option value="принято" {% if request.args.get('status') == 'принято' %}selected{% endif %}>🔴 Принято</option>
+                    <option value="в работе" {% if request.args.get('status') == 'в работе' %}selected{% endif %}>🟡 В работе</option>
+                    <option value="решено" {% if request.args.get('status') == 'решено' %}selected{% endif %}>🟢 Решено</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <a href="{{ url_for('admin.admin_complaints') }}" class="btn btn-outline-secondary btn-sm w-100">Сброс</a>
+            </div>
+        </div>
+    </form>
+
+    <!-- Массовые действия -->
+    {% if pagination.items %}
+    <div class="card shadow-sm mb-3">
+        <div class="card-body py-2">
+            <form method="POST" action="{{ url_for('admin.bulk_action') }}" class="d-flex gap-2 align-items-center">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <span class="fw-bold small">Массовые действия:</span>
+                <select name="action" class="form-select form-select-sm" style="max-width: 200px;">
+                    <option value="">Выберите действие</option>
+                    <option value="accept">⚙ Принять в обработку</option>
+                    <option value="resolve">✓ Отметить решёнными</option>
+                    <option value="pending">🔄 Вернуть на рассмотрение</option>
+                </select>
+                <button type="submit" class="btn btn-primary btn-sm">Применить</button>
+                <small class="text-muted">(выберите жалобы в таблице)</small>
+            </form>
+        </div>
+    </div>
+
+    <!-- Таблица жалоб -->
+    <div class="card shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 40px;">
+                            <input type="checkbox" id="selectAll" title="Выбрать все">
+                        </th>
+                        <th style="width: 50px;">ID</th>
+                        <th>Заголовок</th>
+                        <th>Автор</th>
+                        <th>Категория</th>
+                        <th>Статус</th>
+                        <th>Дата</th>
+                        <th style="width: 320px;">Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for complaint in pagination.items %}
+                    <tr>
+                        <td>
+                            <input type="checkbox" name="complaint_ids[]" value="{{ complaint.id }}" class="complaint-check">
+                        </td>
+                        <td><strong>{{ complaint.id }}</strong></td>
+                        <td>
+                            {% if complaint.image_path %}
+                            <i class="bi bi-image text-primary me-1" title="Есть фото"></i>
+                            {% endif %}
+                            <a href="{{ url_for('complaints.complaint_detail', id=complaint.id) }}"
+                               class="text-decoration-none fw-semibold">
+                                {{ complaint.title[:50] }}{% if complaint.title|length > 50 %}...{% endif %}
+                            </a>
+                        </td>
+                        <td>{{ complaint.author.username }}</td>
+                        <td>
+                            <span class="badge bg-secondary">{{ complaint.category }}</span>
+                            {% if complaint.image_path %}
+                            <a href="{{ url_for('static', filename='uploads/' + complaint.image_path) }}"
+                               target="_blank" class="text-decoration-none" title="Открыть фото">
+                                <span class="badge bg-info ms-1">📷</span>
+                            </a>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if complaint.status == 'решено' %}
+                            <span class="badge bg-success">🟢 Решено</span>
+                            {% elif complaint.status == 'в работе' %}
+                            <span class="badge bg-warning text-dark">🟡 В работе</span>
+                            {% else %}
+                            <span class="badge bg-danger">🔴 Принято</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-muted small">{{ complaint.created_at.strftime('%d.%m.%Y %H:%M') }}</td>
+                        <td>
+                            <div class="btn-group btn-group-sm flex-wrap" role="group">
+                                <!-- Просмотр -->
+                                <a href="{{ url_for('complaints.complaint_detail', id=complaint.id) }}"
+                                   class="btn btn-outline-info mb-1" title="Просмотр жалобы">
+                                    👁
+                                </a>
+
+                                {% if complaint.status == 'принято' %}
+                                <!-- Принять в обработку -->
+                                <form method="POST" action="{{ url_for('admin.accept_complaint', id=complaint.id) }}"
+                                      class="d-inline mb-1">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                                    <button type="submit" class="btn btn-outline-success"
+                                            title="Принять в обработку">
+                                        ⚙ Принять
+                                    </button>
+                                </form>
+                                {% endif %}
+
+                                {% if complaint.status != 'решено' %}
+                                <!-- Отметить решённой -->
+                                <form method="POST" action="{{ url_for('admin.resolve_complaint', id=complaint.id) }}"
+                                      class="d-inline mb-1">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                                    <button type="submit" class="btn btn-outline-primary"
+                                            title="Отметить как решённую">
+                                        ✓ Решено
+                                    </button>
+                                </form>
+                                {% endif %}
+
+                                <!-- Изменить статус (модальное окно) -->
+                                <button type="button" class="btn btn-outline-secondary mb-1" title="Другой статус"
+                                        data-bs-toggle="modal" data-bs-target="#statusModal{{ complaint.id }}">
+                                    ✏️
+                                </button>
+
+                                <!-- Удалить -->
+                                <form method="POST" action="{{ url_for('complaints.delete_complaint', id=complaint.id) }}"
+                                      class="d-inline mb-1" onsubmit="return confirm('Удалить жалобу #{{ complaint.id }}?');">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                                    <button type="submit" class="btn btn-outline-danger" title="Удалить">
+                                        🗑
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+
+                    <!-- Модальное окно для смены статуса -->
+                    <div class="modal fade" id="statusModal{{ complaint.id }}" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                                <div class="modal-header bg-primary text-white">
+                                    <h5 class="modal-title">Смена статуса жалобы #{{ complaint.id }}</h5>
+                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                </div>
+                                <form method="POST" action="{{ url_for('admin.update_complaint_status', id=complaint.id) }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                                    <div class="modal-body">
+                                        <p><strong>{{ complaint.title }}</strong></p>
+                                        <p class="text-muted">Автор: {{ complaint.author.username }} | Категория: {{ complaint.category }}</p>
+                                        <p>Текущий статус: <strong>{{ complaint.status }}</strong></p>
+                                        <div class="mb-3">
+                                            <label class="form-label fw-bold">Новый статус</label>
+                                            <select name="status" class="form-select form-select-lg" required>
+                                                <option value="принято" {% if complaint.status == 'принято' %}selected{% endif %}>
+                                                    🔴 Принято
+                                                </option>
+                                                <option value="в работе" {% if complaint.status == 'в работе' %}selected{% endif %}>
+                                                    🟡 В работе
+                                                </option>
+                                                <option value="решено" {% if complaint.status == 'решено' %}selected{% endif %}>
+                                                    🟢 Решено
+                                                </option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                                        <button type="submit" class="btn btn-primary">Сохранить статус</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Пагинация -->
+    <nav aria-label="Навигация по жалобам" class="mt-3">
+        <ul class="pagination justify-content-center">
+            {% if pagination.has_prev %}
+            <li class="page-item">
+                <a class="page-link" href="{{ url_for('admin.admin_complaints', page=pagination.prev_num, status=request.args.get('status'), category=request.args.get('category')) }}">
+                    ← Назад
+                </a>
+            </li>
+            {% endif %}
+            <li class="page-item disabled">
+                <span class="page-link">Страница {{ pagination.page }} из {{ pagination.pages }} ({{ pagination.total }} жалоб)</span>
+            </li>
+            {% if pagination.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="{{ url_for('admin.admin_complaints', page=pagination.next_num, status=request.args.get('status'), category=request.args.get('category')) }}">
+                    Вперёд →
+                </a>
+            </li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% else %}
+    <div class="alert alert-info text-center">
+        Жалоб пока нет.
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Выбрать все чекбоксы
+document.getElementById('selectAll').addEventListener('change', function() {
+    const checkboxes = document.querySelectorAll('.complaint-check');
+    checkboxes.forEach(function(cb) {
+        cb.checked = this.checked;
+    }.bind(this));
+});
+</script>
+{% endblock %}
+{% block extra_js %}
+<script>
+// Глобальные переменные для статистики
+let totalRating = 0;
+let ratedComplaints = 0;
+let highPriorityCount = 0;
+
+// Инициализация при загрузке страницы
+document.addEventListener('DOMContentLoaded', function() {
+    calculateStatistics();
+    updateSelection();
+});
+
+// Рассчитать статистику
+function calculateStatistics() {
+    const rows = document.querySelectorAll('tbody tr[data-complaint-id]');
+    
+    totalRating = 0;
+    ratedComplaints = 0;
+    highPriorityCount = 0;
+    
+    rows.forEach(row => {
+        const rating = parseInt(row.getAttribute('data-rating') || 0);
+        if (rating > 0) {
+            totalRating += rating;
+            ratedComplaints++;
+            
+            if (rating >= 4) {
+                highPriorityCount++;
+            }
+        }
+    });
+    
+    // Обновить интерфейс
+    const averageRating = ratedComplaints > 0 ? (totalRating / ratedComplaints).toFixed(1) : '0.0';
+    document.getElementById('averageRating').textContent = averageRating;
+    document.getElementById('highPriorityCount').textContent = highPriorityCount;
+}
+
+// Установить рейтинг
+function setRating(complaintId, rating) {
+    fetch(`/admin/complaint/${complaintId}/rating`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': document.querySelector('input[name="csrf_token"]').value
+        },
+        body: JSON.stringify({ rating: rating })
+    })
+    .then(response => {
+        if (!response.ok) throw new Error('Network error');
+        return response.json();
+    })
+    .then(data => {
+        if (data.success) {
+            // Обновить звёзды
+            const stars = document.querySelectorAll(`#stars${complaintId} .rating-star`);
+            stars.forEach((star, index) => {
+                const starValue = parseInt(star.getAttribute('data-value'));
+                star.textContent = starValue <= rating ? '⭐' : '☆';
+                star.classList.toggle('active', starValue <= rating);
+            });
+            
+            // Обновить значение
+            document.getElementById(`ratingValue${complaintId}`).textContent = rating;
+            
+            // Обновить слайдер
+            document.getElementById(`ratingSlider${complaintId}`).value = rating;
+            
+            // Обновить строку таблицы
+            const row = document.querySelector(`tr[data-complaint-id="${complaintId}"]`);
+            row.setAttribute('data-rating', rating);
+            
+            // Пересчитать статистику
+            calculateStatistics();
+            
+            // Показать уведомление
+            showNotification(`Рейтинг жалобы #${complaintId} изменён на ${rating} ⭐`, 'success');
+        }
+    })
+    .catch(error => {
+        console.error('Ошибка обновления рейтинга:', error);
+        showNotification('Ошибка при обновлении рейтинга', 'danger');
+    });
+}
+
+// Установить рейтинг из слайдера
+function setRatingFromSlider(complaintId, rating) {
+    setRating(complaintId, parseInt(rating));
+}
+
+// Обновить рейтинг в модальном окне
+function updateModalRating(complaintId, rating) {
+    const stars = [];
+    for (let i = 0; i < 5; i++) {
+        stars.push(i < rating ? '⭐' : '☆');
+    }
+    
+    document.getElementById(`modalRating${complaintId}`).innerHTML = stars.join('');
+    document.getElementById(`modalRatingValue${complaintId}`).textContent = `${rating}/5`;
+    document.getElementById(`modalRatingInput${complaintId}`).value = rating;
+}
+
+// Выбрать все жалобы
+function selectAllComplaints() {
+    const checkboxes = document.querySelectorAll('.complaint-check');
+    const allSelected = Array.from(checkboxes).every(cb => cb.checked);
+    
+    checkboxes.forEach(cb => {
+        cb.checked = !allSelected;
+    });
+    
+    updateSelection();
+    showNotification(allSelected ? 'Все жалобы сняты с выбора' : 'Все жалобы выбраны', 'info');
+}
+
+// Переключить все чекбоксы
+function toggleAllCheckboxes(masterCheckbox) {
+    const checkboxes = document.querySelectorAll('.complaint-check');
+    checkboxes.forEach(cb => {
+        cb.checked = masterCheckbox.checked;
+    });
+    updateSelection();
+}
+
+// Обновить информацию о выборе
+function updateSelection() {
+    const checkboxes = document.querySelectorAll('.complaint-check');
+    const checkedCount = Array.from(checkboxes).filter(cb => cb.checked).length;
+    const totalCount = checkboxes.length;
+    
+    const masterCheckbox = document.getElementById('selectAll');
+    if (masterCheckbox) {
+        masterCheckbox.checked = checkedCount === totalCount && totalCount > 0;
+        masterCheckbox.indeterminate = checkedCount > 0 && checkedCount < totalCount;
+    }
+}
+
+// Показать уведомление
+function showNotification(message, type = 'info') {
+    // Создать элемент уведомления
+    const notification = document.createElement('div');
+    notification.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
+    notification.style.cssText = `
+        top: 20px;
+        right: 20px;
+        z-index: 9999;
+        min-width: 300px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    `;
+    
+    notification.innerHTML = `
+        <div class="d-flex align-items-center">
+            <div class="flex-grow-1">
+                ${type === 'success' ? '✅' : type === 'danger' ? '❌' : 'ℹ️'} ${message}
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    `;
+    
+    // Добавить на страницу
+    document.body.appendChild(notification);
+    
+    // Автоматически скрыть через 5 секунд
+    setTimeout(() => {
+        if (notification.parentNode) {
+            notification.classList.remove('show');
+            setTimeout(() => {
+                if (notification.parentNode) {
+                    notification.parentNode.removeChild(notification);
+                }
+            }, 300);
+        }
+    }, 5000);
+}
+
+// Экспортировать данные в CSV
+function exportToCSV() {
+    const rows = document.querySelectorAll('tbody tr[data-complaint-id]');
+    let csv = 'ID,Заголовок,Автор,Категория,Статус,Рейтинг,Дата\n';
+    
+    rows.forEach(row => {
+        const id = row.getAttribute('data-complaint-id');
+        const rating = row.getAttribute('data-rating') || 0;
+        const cells = row.querySelectorAll('td');
+        
+        const title = cells[2]?.textContent?.replace(/,/g, ';') || '';
+        const author = cells[4]?.textContent || '';
+        const category = cells[5]?.textContent || '';
+        const status = cells[6]?.textContent?.replace(/,/g, '') || '';
+        const date = cells[7]?.textContent?.replace(/\n/g, ' ') || '';
+        
+        csv += `${id},"${title}","${author}","${category}","${status}",${rating},"${date}"\n`;
+    });
+    
+    // Создать ссылку для скачивания
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    
+    link.setAttribute('href', url);
+    link.setAttribute('download', `complaints_export_${new Date().toISOString().slice(0,10)}.csv`);
+    link.style.visibility = 'hidden';
+    
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    
+    showNotification('Данные экспортированы в CSV', 'success');
+}
+
+// Фильтрация по рейтингу (отдельная функция для API)
+function filterByRating(minRating) {
+    const rows = document.querySelectorAll('tbody tr[data-complaint-id]');
+    rows.forEach(row => {
+        const rating = parseInt(row.getAttribute('data-rating') || 0);
+        row.style.display = rating >= minRating ? '' : 'none';
+    });
+    
+    showNotification(`Показаны жалобы с рейтингом ${minRating}+ ⭐`, 'info');
+}
+
+// Быстрая установка рейтинга для всех выбранных
+function setRatingForSelected(rating) {
+    const checkboxes = document.querySelectorAll('.complaint-check:checked');
+    
+    if (checkboxes.length === 0) {
+        showNotification('Выберите хотя бы одну жалобу', 'warning');
+        return;
+    }
+    
+    const confirmAction = confirm(`Установить рейтинг ${rating} ⭐ для ${checkboxes.length} жалоб?`);
+    if (!confirmAction) return;
+    
+    checkboxes.forEach(cb => {
+        const complaintId = parseInt(cb.value);
+        setRating(complaintId, rating);
+    });
+}
+
+// Горячие клавиши
+document.addEventListener('keydown', function(e) {
+    if (e.ctrlKey || e.metaKey) {
+        switch(e.key.toLowerCase()) {
+            case 'a':
+                e.preventDefault();
+                selectAllComplaints();
+                break;
+            case 'e':
+                e.preventDefault();
+                exportToCSV();
+                break;
+            case '1':
+            case '2':
+            case '3':
+            case '4':
+            case '5':
+                e.preventDefault();
+                const rating = parseInt(e.key);
+                const selected = document.querySelectorAll('.complaint-check:checked');
+                if (selected.length > 0) {
+                    setRatingForSelected(rating);
+                }
+                break;
+        }
+    }
+});
+
+// Добавить кнопку экспорта в заголовок таблицы
+window.addEventListener('load', function() {
+    const tableHeader = document.querySelector('.card-header .dropdown');
+    if (tableHeader) {
+        const exportButton = document.createElement('button');
+        exportButton.className = 'btn btn-outline-light btn-sm ms-2';
+        exportButton.innerHTML = '📊 Экспорт';
+        exportButton.onclick = exportToCSV;
+        tableHeader.parentNode.insertBefore(exportButton, tableHeader.nextSibling);
+    }
+});
+
+// Функция для обновления страницы с новым фильтром
+function applyFilter(filterType, value) {
+    const url = new URL(window.location.href);
+    url.searchParams.set(filterType, value);
+    window.location.href = url.toString();
+}
+</script>
+
+<style>
+/* Дополнительные стили для таблицы с рейтингом */
+.table th {
+    border-bottom: 2px solid var(--primary);
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    color: var(--gray-700);
+}
+
+.table td {
+    vertical-align: middle;
+    transition: var(--transition-fast);
+}
+
+.table tbody tr:hover td {
+    background-color: var(--gray-50);
+    transform: translateX(2px);
+}
+
+/* Стили для строк с высоким рейтингом */
+tr[data-rating="5"] {
+    background-color: rgba(255, 193, 7, 0.05);
+}
+
+tr[data-rating="5"]:hover {
+    background-color: rgba(255, 193, 7, 0.1);
+}
+
+tr[data-rating="4"], tr[data-rating="5"] {
+    border-left: 4px solid var(--warning);
+}
+
+/* Анимация обновления рейтинга */
+@keyframes ratingUpdate {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.2); }
+    100% { transform: scale(1); }
+}
+
+.rating-star.active {
+    animation: ratingUpdate 0.3s ease;
+}
+
+/* Стили для уведомлений */
+.position-fixed {
+    animation: slideInFromTop 0.3s ease;
+}
+
+@keyframes slideInFromTop {
+    from {
+        opacity: 0;
+        transform: translateY(-20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Адаптивность для мобильных */
+@media (max-width: 992px) {
+    .table-responsive {
+        border: 1px solid var(--gray-200);
+        border-radius: var(--radius);
+    }
+    
+    .btn-group-vertical {
+        flex-direction: row !important;
+        flex-wrap: wrap;
+    }
+    
+    .btn-admin {
+        margin-bottom: 0.25rem;
+        margin-right: 0.25rem;
+    }
+    
+    .rating-control {
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+    
+    .rating-stars {
+        font-size: 1rem;
+    }
+}
+
+@media (max-width: 768px) {
+    .table th, .table td {
+        padding: 0.5rem;
+        font-size: 0.875rem;
+    }
+    
+    .card-header h4 {
+        font-size: 1.1rem;
+    }
+    
+    .btn-lg {
+        padding: 0.5rem 1rem;
+        font-size: 0.9rem;
+    }
+}
+</style>
+{% endblock %}

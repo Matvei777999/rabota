@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2 class="mb-4">📋 Новая жалоба</h2>
+    
+    <!-- Панель с информацией о важности -->
+    <div class="card bg-gradient-light border-primary border-2 mb-4">
+        <div class="card-body">
+            <div class="d-flex align-items-center">
+                <div class="flex-shrink-0 me-3">
+                    <div class="bg-primary-gradient text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
+                        <span class="fs-4">⚠️</span>
+                    </div>
+                </div>
+                <div class="flex-grow-1">
+                    <h5 class="mb-1 fw-bold text-primary">Важная информация</h5>
+                    <p class="mb-0 text-muted">
+                        Без точного адреса или координат жалобу нельзя будет рассмотреть. Используйте один из доступных способов указания местоположения.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Основная форма -->
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card shadow-lg border-0">
+                <div class="card-header bg-gradient-primary text-white py-3">
+                    <h4 class="mb-0">📝 Основные данные жалобы</h4>
+                </div>
+                <div class="card-body p-4">
+                    <form method="POST" enctype="multipart/form-data" novalidate>
+                        {{ form.hidden_tag() }}
+
+                        <!-- Заголовок с важностью -->
+                        <div class="mb-4 form-group-importance">
+                            {{ form.title.label(class="form-label fw-bold fs-5") }}
+                            {{ form.title(class="form-control form-control-lg" + (" is-invalid" if form.title.errors else ""), placeholder="Кратко опишите проблему") }}
+                            {% for error in form.title.errors %}
+                            <div class="invalid-feedback d-flex align-items-center">
+                                <span class="me-2">⚠️</span>{{ error }}
+                            </div>
+                            {% endfor %}
+                            <div class="form-text">Краткое и понятное описание проблемы</div>
+                        </div>
+
+                        <!-- Описание с важностью -->
+                        <div class="mb-4 form-group-importance">
+                            {{ form.description.label(class="form-label fw-bold fs-5") }}
+                            {{ form.description(class="form-control" + (" is-invalid" if form.description.errors else ""), rows=6, placeholder="Подробно опишите проблему, её масштаб, как она влияет на жителей, сколько времени существует и т.д.") }}
+                            {% for error in form.description.errors %}
+                            <div class="invalid-feedback d-flex align-items-center">
+                                <span class="me-2">⚠️</span>{{ error }}
+                            </div>
+                            {% endfor %}
+                            <div class="form-text">Чем подробнее описание, тем быстрее будет решена проблема</div>
+                        </div>
+
+                        <!-- Категория с важностью -->
+                        <div class="mb-4 form-group-importance">
+                            {{ form.category.label(class="form-label fw-bold fs-5") }}
+                            {{ form.category(class="form-select form-select-lg" + (" is-invalid" if form.category.errors else "")) }}
+                            {% for error in form.category.errors %}
+                            <div class="invalid-feedback d-flex align-items-center">
+                                <span class="me-2">⚠️</span>{{ error }}
+                            </div>
+                            {% endfor %}
+                        </div>
+
+                        <!-- Поле для фото -->
+                        <div class="mb-4">
+                            {{ form.image.label(class="form-label fw-bold fs-5") }}
+                            <div class="input-group">
+                                {{ form.image(class="form-control" + (" is-invalid" if form.image.errors else ""), id="imageInput", onchange="previewImage(event)") }}
+                                <button class="btn btn-outline-secondary" type="button" onclick="document.getElementById('imageInput').click()">
+                                    📁 Выбрать файл
+                                </button>
+                            </div>
+                            <small class="text-muted">Максимум 16 МБ (JPG, PNG, GIF) - опционально, но рекомендовано</small>
+                            
+                            <!-- Превью изображения -->
+                            <div id="imagePreview" class="mt-3" style="display: none;">
+                                <div class="card border-success">
+                                    <div class="card-body p-3">
+                                        <div class="d-flex align-items-start">
+                                            <img id="previewImg" src="" alt="Превью" class="img-fluid rounded me-3" style="max-height: 150px; max-width: 200px;">
+                                            <div class="flex-grow-1">
+                                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                                    <span class="text-success fw-bold">✅ Фото загружено</span>
+                                                    <button type="button" class="btn btn-sm btn-danger" onclick="clearImage()">
+                                                        🗑 Удалить
+                                                    </button>
+                                                </div>
+                                                <small class="text-muted d-block mb-2">Фото поможет лучше понять проблему</small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Скрытые поля для координат -->
+                        <input type="hidden" id="latitude" name="latitude" required>
+                        <input type="hidden" id="longitude" name="longitude" required>
+                        
+                        <!-- Кнопка отправки -->
+                        <div class="d-grid mt-4">
+                            <button type="submit" class="btn btn-primary-gradient btn-lg btn-lg py-3 fw-bold fs-5" id="submitBtn">
+                                <span class="me-2">📤</span> Отправить жалобу
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Панель выбора адреса -->
+        <div class="col-lg-4 mt-4 mt-lg-0">
+            <div class="card shadow-lg border-0 h-100">
+                <div class="card-header bg-gradient-info text-white py-3">
+                    <h4 class="mb-0">📍 Местоположение</h4>
+                </div>
+                <div class="card-body p-4">
+                    <p class="text-muted mb-4">
+                        <span class="fw-bold text-danger">Важно:</span> Без точного местоположения жалобу нельзя будет рассмотреть
+                    </p>
+                    
+                    <!-- Способы указания адреса -->
+                    <div class="mb-4">
+                        <h5 class="fw-bold mb-3">Выберите способ:</h5>
+                        
+                        <!-- Кнопка геолокации -->
+                        <div class="d-grid mb-3">
+                            <button type="button" class="btn btn-success btn-lg fw-bold" onclick="getCurrentLocation()">
+                                <span class="me-2">📍</span> Моё местоположение
+                            </button>
+                        </div>
+                        
+                        <!-- Кнопка выбора на карте -->
+                        <div class="d-grid mb-3">
+                            <a href="{{ url_for('main.map_page') }}" class="btn btn-primary btn-lg fw-bold">
+                                <span class="me-2">🗺</span> Выбрать на карте
+                            </a>
+                        </div>
+                        
+                        <!-- Ручной ввод адреса -->
+                        <div class="card border-secondary">
+                            <div class="card-header bg-light py-2">
+                                <h6 class="mb-0 fw-bold">📝 Ручной ввод адреса</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-3">
+                                    <label class="form-label fw-bold small">Город</label>
+                                    <input type="text" class="form-control" id="cityInput" placeholder="Москва">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label fw-bold small">Улица</label>
+                                    <input type="text" class="form-control" id="streetInput" placeholder="Тверская ул.">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label fw-bold small">Дом</label>
+                                    <input type="text" class="form-control" id="houseInput" placeholder="25">
+                                </div>
+                                <div class="d-grid">
+                                    <button type="button" class="btn btn-outline-primary btn-sm" onclick="geocodeAddress()">
+                                        <span class="me-1">🔍</span> Найти на карте
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Статус местоположения -->
+                    <div class="alert" id="locationAlert" style="display: none;">
+                        <div class="d-flex align-items-center">
+                            <div class="flex-shrink-0 me-3">
+                                <span id="locationIcon">⏳</span>
+                            </div>
+                            <div class="flex-grow-1">
+                                <h6 class="mb-1" id="locationStatusText">Определяю местоположение...</h6>
+                                <small id="locationDetails" class="text-muted"></small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Текущие координаты -->
+                    <div class="card bg-light border-0">
+                        <div class="card-body">
+                            <h6 class="fw-bold mb-2">📊 Текущие координаты:</h6>
+                            <div class="d-flex justify-content-between mb-1">
+                                <small>Широта:</small>
+                                <code id="currentLat">Не указано</code>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <small>Долгота:</small>
+                                <code id="currentLng">Не указано</code>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Предупреждение -->
+                    <div class="alert alert-warning mt-4">
+                        <div class="d-flex align-items-start">
+                            <span class="me-2">⚠️</span>
+                            <div>
+                                <small class="fw-bold">Проверьте координаты!</small>
+                                <small class="d-block text-muted mt-1">Если координаты не указаны, кнопка отправки будет заблокирована.</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Улучшенная система создания жалобы с надежной геолокацией -->
+<script src="{{ url_for('static', filename='js/create_complaint_enhanced.js') }}"></script>
+{% endblock %}

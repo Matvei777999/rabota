@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+
+{% block title %}Админ-панель{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>🛡 Панель администратора</h2>
+        <span class="text-muted">Добро пожаловать, {{ current_user.username }}!</span>
+    </div>
+
+    <!-- Карточки со статистикой -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-3 col-6">
+            <div class="card shadow-sm text-center h-100 border-primary border-start border-4">
+                <div class="card-body">
+                    <div class="display-6 text-primary fw-bold">{{ total }}</div>
+                    <p class="text-muted mb-0">Всего жалоб</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="card shadow-sm text-center h-100 border-danger border-start border-4">
+                <div class="card-body">
+                    <div class="display-6 text-danger fw-bold">{{ pending }}</div>
+                    <p class="text-muted mb-0">Ожидают</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="card shadow-sm text-center h-100 border-warning border-start border-4">
+                <div class="card-body">
+                    <div class="display-6 text-warning fw-bold">{{ in_progress }}</div>
+                    <p class="text-muted mb-0">В работе</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="card shadow-sm text-center h-100 border-success border-start border-4">
+                <div class="card-body">
+                    <div class="display-6 text-success fw-bold">{{ resolved }}</div>
+                    <p class="text-muted mb-0">Решено</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Процент решений -->
+    {% if total > 0 %}
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="fw-bold">Общий процент решений</span>
+                <span class="badge bg-success fs-6">{{ "%.0f" | format(resolved / total * 100) }}%</span>
+            </div>
+            <div class="progress" style="height: 20px;">
+                <div class="progress-bar bg-success" role="progressbar"
+                     style="width: {{ resolved / total * 100 }}%"
+                     aria-valuenow="{{ resolved }}" aria-valuemin="0" aria-valuemax="{{ total }}">
+                    {{ resolved }} из {{ total }}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Быстрые действия -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">⚡ Быстрые действия</h5>
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-3 col-6">
+                    <a href="{{ url_for('admin.admin_complaints') }}" class="btn btn-outline-primary w-100 py-3">
+                        <div class="h4 mb-1">📋</div>
+                        <div>Жалобы</div>
+                        <small class="text-muted">Обработка</small>
+                    </a>
+                </div>
+                <div class="col-md-3 col-6">
+                    <a href="{{ url_for('admin.statistics') }}" class="btn btn-outline-success w-100 py-3">
+                        <div class="h4 mb-1">📊</div>
+                        <div>Статистика</div>
+                        <small class="text-muted">Аналитика</small>
+                    </a>
+                </div>
+                <div class="col-md-3 col-6">
+                    <a href="{{ url_for('admin.admin_users') }}" class="btn btn-outline-info w-100 py-3">
+                        <div class="h4 mb-1">👥</div>
+                        <div>Пользователи</div>
+                        <small class="text-muted">Управление</small>
+                    </a>
+                </div>
+                <div class="col-md-3 col-6">
+                    <a href="{{ url_for('admin.create_demo_account') }}" class="btn btn-outline-warning w-100 py-3">
+                        <div class="h4 mb-1">🎭</div>
+                        <div>Демо-аккаунт</div>
+                        <small class="text-muted">Создать</small>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Горячие категории -->
+    {% if hot_categories %}
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-danger text-white">
+            <h5 class="mb-0">🔥 Горячие категории</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                {% for cat in hot_categories %}
+                <div class="col-md-4 mb-2">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="badge bg-secondary fs-6">{{ cat[0] }}</span>
+                        <span class="badge bg-danger fs-6">{{ cat[1] }}</span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Последние жалобы -->
+    {% if recent %}
+    <div class="card shadow-sm mb-4">
+        <div class="card-header">
+            <h5 class="mb-0">📝 Последние жалобы</h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="list-group list-group-flush">
+                {% for c in recent %}
+                <a href="{{ url_for('complaints.complaint_detail', id=c.id) }}"
+                   class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-3">
+                    <div>
+                        <strong class="d-block">{{ c.title[:50] }}</strong>
+                        <small class="text-muted">{{ c.author.username }} · {{ c.created_at.strftime('%d.%m.%Y') }}</small>
+                    </div>
+                    {% if c.status == 'решено' %}
+                    <span class="badge bg-success">Решено</span>
+                    {% elif c.status == 'в работе' %}
+                    <span class="badge bg-warning text-dark">В работе</span>
+                    {% else %}
+                    <span class="badge bg-danger">Принято</span>
+                    {% endif %}
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Требуют внимания -->
+    {% if pending > 0 %}
+    <div class="card shadow-sm">
+        <div class="card-header">
+            <h5 class="mb-0">⚠ Требуют внимания</h5>
+        </div>
+        <div class="card-body">
+            <p class="text-muted">Есть <strong>{{ pending }}</strong> жалоб, ожидающих обработки.</p>
+            <a href="{{ url_for('admin.admin_complaints', status='принято') }}" class="btn btn-danger">
+                Посмотреть ожидающие жалобы →
+            </a>
+        </div>
+    </div>
+    {% else %}
+    <div class="alert alert-success text-center">
+        🎉 Все жалобы обработаны!
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

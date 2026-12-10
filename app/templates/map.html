@@ -1,0 +1,433 @@
+{% extends "base.html" %}
+
+{% block title %}Интерактивная карта жалоб{% endblock %}
+
+{% block content %}
+<!-- Карта на весь экран -->
+<div id="map"></div>
+
+<!-- Панель фильтров - справа сверху, с отступом от навигации -->
+<div class="map-panel map-panel-filters">
+    <div class="card shadow border-0">
+        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+            <span><i class="bi bi-funnel"></i> Фильтры</span>
+            <button class="btn btn-sm btn-light" onclick="resetAllFilters()" title="Сбросить фильтры">
+                <i class="bi bi-arrow-clockwise"></i>
+            </button>
+        </div>
+        <div class="card-body">
+            <div class="mb-2">
+                <input type="text" id="searchInput" class="form-control form-control-sm" placeholder="🔍 Поиск...">
+            </div>
+            <div class="mb-2">
+                <label class="form-label small fw-bold">Статус:</label>
+                <div class="d-flex gap-1">
+                    <button class="btn btn-sm btn-outline-danger filter-status flex-fill" data-status="принято" title="Принято">🔴</button>
+                    <button class="btn btn-sm btn-outline-warning filter-status flex-fill" data-status="в работе" title="В работе">🟡</button>
+                    <button class="btn btn-sm btn-outline-success filter-status flex-fill" data-status="решено" title="Решено">🟢</button>
+                </div>
+            </div>
+            <div class="mb-2">
+                <select id="categoryFilter" class="form-select form-select-sm">
+                    <option value="">Все категории</option>
+                    <option value="мусор">🗑 Мусор</option>
+                    <option value="дороги">🛣 Дороги</option>
+                    <option value="освещение">💡 Освещение</option>
+                    <option value="реклама">📢 Реклама</option>
+                    <option value="подъезды">🚪 Подъезды</option>
+                    <option value="торговля">🏪 Торговля</option>
+                    <option value="животные">🐾 Животные</option>
+                </select>
+            </div>
+            <button class="btn btn-sm btn-outline-secondary w-100" onclick="zoomToAllMarkers()">
+                <i class="bi bi-arrows-fullscreen"></i> Показать все
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Панель статистики - слева сверху, с отступом от навигации -->
+<div class="map-panel map-panel-stats">
+    <div class="card shadow border-0">
+        <div class="card-header bg-info text-white">
+            <span><i class="bi bi-bar-chart"></i> Статистика</span>
+        </div>
+        <div class="card-body p-2">
+            <div class="d-flex justify-content-between mb-1">
+                <small>Всего:</small>
+                <strong id="totalCount">0</strong>
+            </div>
+            <div class="d-flex justify-content-between mb-1">
+                <small class="text-danger">Принято:</small>
+                <strong id="pendingCount">0</strong>
+            </div>
+            <div class="d-flex justify-content-between mb-1">
+                <small class="text-warning">В работе:</small>
+                <strong id="inProgressCount">0</strong>
+            </div>
+            <div class="d-flex justify-content-between mb-2">
+                <small class="text-success">Решено:</small>
+                <strong id="resolvedCount">0</strong>
+            </div>
+            <div class="progress" style="height: 18px;">
+                <div id="resolvedProgress" class="progress-bar bg-success" role="progressbar" style="width: 0%;">0%</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Кнопка добавления жалобы - справа снизу -->
+{% if current_user.is_authenticated %}
+<div class="map-panel map-panel-add">
+    <button class="btn btn-success btn-lg shadow" data-bs-toggle="modal" data-bs-target="#addFromMapModal">
+        <i class="bi bi-plus-circle"></i> <span class="d-none d-md-inline">Добавить жалобу</span>
+    </button>
+</div>
+{% endif %}
+
+<!-- Модальное окно добавления жалобы с карты -->
+{% if current_user.is_authenticated %}
+<div class="modal fade" id="addFromMapModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title"><i class="bi bi-plus-circle"></i> Добавить жалобу</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle"></i> Кликните на карте для выбора места, затем заполните форму.
+                </div>
+                <form id="mapComplaintForm" action="{{ url_for('complaints.create_complaint') }}" method="POST" enctype="multipart/form-data">
+                    <input type="hidden" name="latitude" id="map_latitude">
+                    <input type="hidden" name="longitude" id="map_longitude">
+                    
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Заголовок</label>
+                        <input type="text" name="title" class="form-control" required placeholder="Коротко опишите проблему">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Описание</label>
+                        <textarea name="description" class="form-control" rows="3" required placeholder="Подробно опишите проблему"></textarea>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Категория</label>
+                        <select name="category" class="form-select" required>
+                            <option value="">Выберите категорию</option>
+                            <option value="мусор">🗑 Мусор</option>
+                            <option value="дороги">🛣 Дороги</option>
+                            <option value="освещение">💡 Освещение</option>
+                            <option value="реклама">📢 Реклама</option>
+                            <option value="подъезды">🚪 Подъезды</option>
+                            <option value="торговля">🏪 Торговля</option>
+                            <option value="животные">🐾 Животные</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Фото (необязательно)</label>
+                        <input type="file" name="image" class="form-control" accept="image/*" onchange="previewMapImage(event)">
+                        <div id="mapImagePreview" class="mt-2" style="display: none;">
+                            <img id="mapPreviewImg" src="" class="img-fluid rounded" style="max-height: 200px;">
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Место на карте:</label>
+                        
+                        <!-- Кнопка для использования текущего местоположения -->
+                        <div class="mb-3">
+                            <button type="button" class="btn btn-info btn-sm w-100 mb-2" onclick="useCurrentLocationInModal()">
+                                <i class="bi bi-geo-alt me-2"></i> Использовать моё текущее местоположение
+                            </button>
+                            <small class="text-muted d-block text-center">ИЛИ кликните на карту для выбора другого места</small>
+                        </div>
+                        
+                        <div id="selectedLocation" class="bg-light p-3 rounded text-center border">
+                            <small class="text-muted">📍 Выберите местоположение выше или кликните на карту</small>
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <button type="button" class="btn btn-outline-primary" onclick="locateUser()">
+                            <i class="bi bi-geo-alt me-2"></i> Показать моё местоположение на карте
+                        </button>
+                        <button type="submit" class="btn btn-success btn-lg">
+                            <i class="bi bi-send"></i> Отправить жалобу
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<!-- Leaflet CSS и JS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<!-- Простая и надежная версия карты -->
+<script src="{{ url_for('static', filename='js/map_simple.js') }}"></script>
+
+<style>
+/* Карта на весь экран */
+#map {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100vh;
+    z-index: 1;
+    background: #f8f9fa;
+}
+
+/* Панели на карте */
+.map-panel {
+    position: fixed;
+    z-index: 1000;
+    background: rgba(255, 255, 255, 0.95);
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+    border: 1px solid rgba(0,0,0,0.1);
+}
+
+/* Панель фильтров - справа сверху */
+.map-panel-filters {
+    top: 80px;
+    right: 20px;
+    width: 280px;
+    max-height: 80vh;
+    overflow-y: auto;
+}
+
+/* Панель статистики - слева сверху */
+.map-panel-stats {
+    top: 80px;
+    left: 20px;
+    width: 240px;
+}
+
+/* Кнопка добавления - справа снизу */
+.map-panel-add {
+    bottom: 30px;
+    right: 30px;
+}
+
+.map-panel-add .btn {
+    border-radius: 50px;
+    padding: 12px 24px;
+    font-weight: 600;
+    background: linear-gradient(135deg, #28a745 0%, #20c997 100%) !important;
+    color: white !important;
+    border: none !important;
+    box-shadow: 0 4px 15px rgba(40, 167, 69, 0.3);
+}
+
+.map-panel-add .btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(40, 167, 69, 0.4);
+}
+
+/* Кнопки фильтров */
+.filter-status.active {
+    background-color: #e9ecef !important;
+    border-color: #495057 !important;
+    font-weight: bold;
+}
+
+/* Адаптивность */
+@media (max-width: 768px) {
+    .map-panel-filters {
+        top: 70px;
+        right: 10px;
+        left: 10px;
+        width: auto;
+    }
+    
+    .map-panel-stats {
+        top: auto;
+        bottom: 100px;
+        left: 10px;
+        right: 10px;
+        width: auto;
+    }
+    
+    .map-panel-add {
+        bottom: 20px;
+        right: 20px;
+        left: 20px;
+    }
+    
+    .map-panel-add .btn {
+        width: 100%;
+    }
+}
+
+/* Заглушка если карта не загрузилась */
+#map::after {
+    content: "Загрузка карты...";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    color: #666;
+    font-size: 18px;
+    display: none;
+}
+
+#map.loading::after {
+    display: block;
+}
+
+#map.error::after {
+    content: "Ошибка загрузки карты. Обновите страницу.";
+    color: #dc3545;
+}
+</style>
+
+<script>
+// Функция для превью изображения в модальном окне
+function previewMapImage(event) {
+    const file = event.target.files[0];
+    if (file) {
+        // Проверяем размер файла
+        if (file.size > 16 * 1024 * 1024) {
+            alert('Файл слишком большой. Максимум 16 МБ.');
+            event.target.value = '';
+            document.getElementById('mapImagePreview').style.display = 'none';
+            return;
+        }
+        
+        // Проверяем тип файла
+        if (!file.type.startsWith('image/')) {
+            alert('Пожалуйста, выберите изображение.');
+            event.target.value = '';
+            document.getElementById('mapImagePreview').style.display = 'none';
+            return;
+        }
+        
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            document.getElementById('mapPreviewImg').src = e.target.result;
+            document.getElementById('mapImagePreview').style.display = 'block';
+        };
+        reader.readAsDataURL(file);
+    }
+}
+
+// Инициализация модального окна для добавления жалобы
+document.addEventListener('DOMContentLoaded', function() {
+    const modal = document.getElementById('addFromMapModal');
+    if (modal) {
+        modal.addEventListener('show.bs.modal', function() {
+            // При открытии модального окна предлагаем использовать текущее местоположение
+            setTimeout(() => {
+                if (window.userLocation && map) {
+                    // Автоматически предлагаем использовать текущее местоположение
+                    const shouldUseCurrent = confirm('Использовать ваше текущее местоположение для жалобы?');
+                    if (shouldUseCurrent) {
+                        useCurrentLocationInModal();
+                    }
+                } else if (map) {
+                    // Если местоположение еще не определено, пытаемся определить
+                    if (typeof autoLocateUser === 'function') {
+                        autoLocateUser();
+                    }
+                }
+            }, 300);
+        });
+        
+        modal.addEventListener('hidden.bs.modal', function() {
+            // Очищаем временный маркер при закрытии
+            if (window.tempMarker && map) {
+                map.removeLayer(window.tempMarker);
+                window.tempMarker = null;
+            }
+            
+            // Сбрасываем форму
+            document.getElementById('map_latitude').value = '';
+            document.getElementById('map_longitude').value = '';
+            document.getElementById('mapImagePreview').style.display = 'none';
+            document.getElementById('mapPreviewImg').src = '';
+            
+            const locationDisplay = document.getElementById('selectedLocation');
+            if (locationDisplay) {
+                locationDisplay.innerHTML = '<small class="text-muted">📍 Выберите местоположение выше или кликните на карту</small>';
+            }
+        });
+    }
+    
+    // Настройка фильтров
+    document.querySelectorAll('.filter-status').forEach(btn => {
+        btn.addEventListener('click', function() {
+            this.classList.toggle('active');
+            // Здесь можно добавить фильтрацию, если нужно
+        });
+    });
+});
+
+// Функция для обновления выбранного местоположения
+function updateSelectedLocation(lat, lng) {
+    document.getElementById('map_latitude').value = lat;
+    document.getElementById('map_longitude').value = lng;
+    
+    const locationDisplay = document.getElementById('selectedLocation');
+    if (locationDisplay) {
+        locationDisplay.innerHTML = `
+            <div class="text-center">
+                <span class="badge bg-success mb-2">📍 Местоположение выбрано</span>
+                <div class="small">
+                    <div><strong>Широта:</strong> ${lat.toFixed(6)}</div>
+                    <div><strong>Долгота:</strong> ${lng.toFixed(6)}</div>
+                </div>
+            </div>
+        `;
+    }
+}
+
+// Функция для использования текущего местоположения в модальном окне
+function useCurrentLocationInModal() {
+    if (window.userLocation) {
+        updateSelectedLocation(window.userLocation.lat, window.userLocation.lng);
+        
+        // Показываем уведомление
+        if (typeof showToast === 'function') {
+            showToast('Используется ваше текущее местоположение', 'success');
+        }
+    } else {
+        // Если местоположение еще не определено, пытаемся определить
+        if (typeof autoLocateUser === 'function') {
+            autoLocateUser();
+            setTimeout(() => {
+                if (window.userLocation) {
+                    updateSelectedLocation(window.userLocation.lat, window.userLocation.lng);
+                }
+            }, 2000);
+        }
+    }
+}
+
+// Глобальные функции для использования в HTML
+window.resetAllFilters = function() {
+    document.querySelectorAll('.filter-status').forEach(btn => btn.classList.remove('active'));
+    document.getElementById('categoryFilter').value = '';
+    document.getElementById('searchInput').value = '';
+    // Здесь можно добавить перезагрузку жалоб
+};
+
+window.zoomToAllMarkers = function() {
+    if (window.markers && window.markers.length > 0 && window.map) {
+        const group = L.featureGroup(window.markers);
+        window.map.fitBounds(group.getBounds().pad(0.1));
+        if (typeof showToast === 'function') {
+            showToast('Показаны все маркеры', 'info');
+        }
+    }
+};
+</script>
+{% endblock %}

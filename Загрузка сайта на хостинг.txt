@@ -1,0 +1,13 @@
+1) Создаём новый репозиторий на github.com. Делаем его публичным.
+2) Загружаем файлы проекта 
+(Выбираем uploading an existing file и просто перетаскиваем,
+или используем команды консоли)
+3) На pythonanywhere.com заходим в Files -> Open Bash console here
+4) Пишем git clone https://github.com/Ваш ник/Имя репозитория
+5) cd <ваша папка> - заходим в папку с проектом
+6) pip install -r requirements.txt - устанавливаем зависимости
+7) Выходим из консоли переходим в Web -> Add a new web app, в настройках
+8) При настройках проекта меняете в пути проекту /home/topotuna111/mysite/flask_app.py
+mysite на название вашего проекта
+9) Переходим в Files и в вашем проекте переименовываем ваш __init.py__ в flask_app.py
+(перед этим удаляем flask_app.py)

@@ -44,6 +44,7 @@ class Complaint(db.Model):
     description = db.Column(db.Text, nullable=False)
     category = db.Column(db.String(50), nullable=False)
     status = db.Column(db.String(20), default='принято', nullable=False)
+    is_approved = db.Column(db.Boolean, default=False, nullable=False)  # Модерация админом
     likes_count = db.Column(db.Integer, default=0, nullable=False)
     dislikes_count = db.Column(db.Integer, default=0, nullable=False)
     latitude = db.Column(db.Float, nullable=True)
@@ -56,6 +57,7 @@ class Complaint(db.Model):
     # Связи
     notifications = db.relationship('Notification', backref='complaint', lazy=True, cascade='all, delete-orphan')
     likes = db.relationship('Like', backref='complaint', lazy=True, cascade='all, delete-orphan')
+    dislikes = db.relationship('Dislike', backref='complaint', lazy=True, cascade='all, delete-orphan')
 
     def __repr__(self):
         return f'<Complaint {self.title}>'

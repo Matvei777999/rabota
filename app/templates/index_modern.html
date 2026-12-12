@@ -1,0 +1,179 @@
+{% extends "base_modern.html" %}
+
+{% block title %}Главная — Жалобы жителей{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<div class="card-hero">
+    <div class="card-hero-content">
+        <h1 class="card-hero-title">🚨 Сообщите о проблеме</h1>
+        <p class="card-hero-subtitle">
+            Жители знают, где нужен ремонт. Подайте жалобу с фото и координатами — 
+            городские службы получат заявку и приступят к решению.
+        </p>
+        <div class="card-hero-actions">
+            {% if current_user.is_authenticated %}
+            <a href="{{ url_for('complaints.create_complaint') }}" class="btn btn-accent btn-lg">
+                ✍️ Подать жалобу
+            </a>
+            {% else %}
+            <a href="{{ url_for('auth.register') }}" class="btn btn-accent btn-lg">
+                🚀 Зарегистрироваться
+            </a>
+            {% endif %}
+            <a href="{{ url_for('main.map_page') }}" class="btn btn-outline btn-lg" style="border-color: rgba(255,255,255,0.3); color: white;">
+                🗺️ Найти на карте
+            </a>
+        </div>
+        
+        <!-- Importance Legend -->
+        <div style="margin-top: 2.5rem; padding: 1.25rem; background: rgba(0,0,0,0.3); border-radius: 1rem; display: inline-block;">
+            <p style="font-weight: 600; margin-bottom: 0.75rem; color: white;">📊 Уровни важности:</p>
+            <div style="display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center;">
+                <span style="display: flex; align-items: center; gap: 0.5rem; color: rgba(255,255,255,0.9);">
+                    <span class="importance-marker importance-critical"></span> Критически
+                </span>
+                <span style="display: flex; align-items: center; gap: 0.5rem; color: rgba(255,255,255,0.9);">
+                    <span class="importance-marker importance-urgent"></span> Срочно
+                </span>
+                <span style="display: flex; align-items: center; gap: 0.5rem; color: rgba(255,255,255,0.9);">
+                    <span class="importance-marker importance-important"></span> Важно
+                </span>
+                <span style="display: flex; align-items: center; gap: 0.5rem; color: rgba(255,255,255,0.9);">
+                    <span class="importance-marker importance-normal"></span> Обычно
+                </span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Statistics -->
+<div class="stats-grid">
+    <div class="stat-card primary">
+        <div class="stat-value">{% if total_complaints is defined %}{{ total_complaints }}{% else %}0{% endif %}</div>
+        <div class="stat-label">Всего жалоб</div>
+    </div>
+    <div class="stat-card danger">
+        <div class="stat-value">{% if pending_count is defined %}{{ pending_count }}{% else %}0{% endif %}</div>
+        <div class="stat-label">Ожидают</div>
+    </div>
+    <div class="stat-card warning">
+        <div class="stat-value">{% if in_progress_count is defined %}{{ in_progress_count }}{% else %}0{% endif %}</div>
+        <div class="stat-label">В работе</div>
+    </div>
+    <div class="stat-card success">
+        <div class="stat-value">{% if resolved_count is defined %}{{ resolved_count }}{% else %}0{% endif %}</div>
+        <div class="stat-label">Решено</div>
+    </div>
+</div>
+
+<!-- Archive Banner -->
+<div class="card" style="margin-bottom: 2rem; border-left: 4px solid #10b981;">
+    <div class="card-body" style="display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;">
+        <div>
+            <h4 style="margin-bottom: 0.25rem;">📦 Архив решённых жалоб</h4>
+            <p style="color: #71717a; margin: 0;">Посмотрите, как были решены проблемы жителей</p>
+        </div>
+        <a href="{{ url_for('complaints.complaint_archived') }}" class="btn btn-success">
+            Открыть архив
+            <span style="background: rgba(255,255,255,0.2); padding: 0.125rem 0.5rem; border-radius: 9999px; margin-left: 0.5rem;">{% if resolved_count is defined %}{{ resolved_count }}{% else %}0{% endif %}</span>
+        </a>
+    </div>
+</div>
+
+<!-- Recent Complaints -->
+<h2 style="margin-bottom: 1.25rem;">📋 Последние жалобы</h2>
+
+{% if recent_complaints is defined and recent_complaints|length > 0 %}
+<div class="complaints-grid">
+    {% for complaint in recent_complaints %}
+    <div class="complaint-card importance-{{ complaint.importance.css_class if complaint.importance else 'normal' }}">
+        {% if complaint.image_path %}
+        <img src="{{ url_for('complaints.serve_upload', filename=complaint.image_path) }}" 
+             alt="{{ complaint.title }}" 
+             class="complaint-image">
+        {% endif %}
+        <div class="complaint-content">
+            <h5 class="complaint-title">
+                <a href="{{ url_for('complaints.complaint_detail', id=complaint.id) }}">
+                    {{ complaint.title }}
+                </a>
+            </h5>
+            <p class="complaint-description">
+                {{ complaint.description[:150] }}{% if complaint.description|length > 150 %}...{% endif %}
+            </p>
+            <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem;">
+                {% if complaint.category %}
+                <span class="badge badge-primary">{{ complaint.category }}</span>
+                {% endif %}
+                {% if complaint.status == 'решено' %}
+                <span class="badge badge-success">Решено</span>
+                {% elif complaint.status == 'в работе' %}
+                <span class="badge badge-warning">В работе</span>
+                {% else %}
+                <span class="badge badge-danger">Принято</span>
+                {% endif %}
+            </div>
+            <div class="complaint-meta">
+                <span class="complaint-date">
+                    📅 {{ complaint.created_at.strftime('%d.%m.%Y') }}
+                </span>
+                <a href="{{ url_for('complaints.complaint_detail', id=complaint.id) }}" class="btn btn-sm btn-outline">
+                    Подробнее →
+                </a>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<div style="text-align: center; margin-top: 1.5rem;">
+    <a href="{{ url_for('complaints.complaint_list') }}" class="btn btn-outline-primary btn-lg">
+        Смотреть все жалобы →
+    </a>
+</div>
+
+{% else %}
+<div class="alert alert-info" style="text-align: center;">
+    <span class="alert-icon">ℹ️</span>
+    <div class="alert-content">
+        <strong>Жалоб пока нет. Будьте первым — сообщите о проблеме!</strong>
+    </div>
+</div>
+{% endif %}
+
+<!-- Categories Info -->
+<div style="margin-top: 3rem;">
+    <h2 style="margin-bottom: 1.25rem;">🏷 Категории жалоб</h2>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.75rem;">
+        <div class="card" style="padding: 1rem; text-align: center;">
+            <span style="font-size: 2rem;">🗑️</span>
+            <p style="margin: 0.5rem 0 0; font-weight: 500;">Мусор</p>
+        </div>
+        <div class="card" style="padding: 1rem; text-align: center;">
+            <span style="font-size: 2rem;">🛣️</span>
+            <p style="margin: 0.5rem 0 0; font-weight: 500;">Дороги</p>
+        </div>
+        <div class="card" style="padding: 1rem; text-align: center;">
+            <span style="font-size: 2rem;">💡</span>
+            <p style="margin: 0.5rem 0 0; font-weight: 500;">Освещение</p>
+        </div>
+        <div class="card" style="padding: 1rem; text-align: center;">
+            <span style="font-size: 2rem;">📢</span>
+            <p style="margin: 0.5rem 0 0; font-weight: 500;">Реклама</p>
+        </div>
+        <div class="card" style="padding: 1rem; text-align: center;">
+            <span style="font-size: 2rem;">🚪</span>
+            <p style="margin: 0.5rem 0 0; font-weight: 500;">Подъезды</p>
+        </div>
+        <div class="card" style="padding: 1rem; text-align: center;">
+            <span style="font-size: 2rem;">🛒</span>
+            <p style="margin: 0.5rem 0 0; font-weight: 500;">Торговля</p>
+        </div>
+        <div class="card" style="padding: 1rem; text-align: center;">
+            <span style="font-size: 2rem;">🐾</span>
+            <p style="margin: 0.5rem 0 0; font-weight: 500;">Животные</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

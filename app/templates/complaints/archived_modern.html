@@ -1,0 +1,84 @@
+{% extends "base_modern.html" %}
+
+{% block title %}Архив решённых жалоб — Жалобы жителей{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: var(--space-6);">
+    <h1 style="margin-bottom: var(--space-1);">📦 Архив решённых жалоб</h1>
+    <p style="color: var(--text-muted); margin: 0;">История успешно решённых обращений</p>
+</div>
+
+{% if pagination and pagination.items %}
+<div class="complaints-grid">
+    {% for complaint in pagination.items %}
+    <div class="complaint-card importance-normal" style="border-left-color: var(--success);">
+        {% if complaint.image_path %}
+        <img src="{{ url_for('complaints.serve_upload', filename=complaint.image_path) }}" 
+             alt="{{ complaint.title }}" 
+             class="complaint-image">
+        {% endif %}
+        <div class="complaint-content">
+            <h5 class="complaint-title">
+                <a href="{{ url_for('complaints.complaint_detail', id=complaint.id) }}">
+                    {{ complaint.title }}
+                </a>
+            </h5>
+            <p class="complaint-description">
+                {{ complaint.description[:150] }}{% if complaint.description|length > 150 %}...{% endif %}
+            </p>
+            <div style="display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-3);">
+                {% if complaint.category %}
+                <span class="badge badge-primary">{{ complaint.category }}</span>
+                {% endif %}
+                <span class="badge badge-success">✓ Решено</span>
+            </div>
+            <div class="complaint-meta">
+                <span class="complaint-date">
+                    📅 {{ complaint.updated_at.strftime('%d.%m.%Y') }}
+                </span>
+                <a href="{{ url_for('complaints.complaint_detail', id=complaint.id) }}" class="btn btn-sm btn-outline">
+                    Подробнее →
+                </a>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+{% if pagination.pages > 1 %}
+<div style="display: flex; justify-content: center; gap: var(--space-2); margin-top: var(--space-8);">
+    {% if pagination.has_prev %}
+    <a href="{{ url_for('complaints.complaint_archived', page=pagination.prev_num) }}" 
+       class="btn btn-outline">← Назад</a>
+    {% endif %}
+    
+    <span style="padding: var(--space-3) var(--space-4); color: var(--text-muted);">
+        Страница {{ pagination.page }} из {{ pagination.pages }}
+    </span>
+    
+    {% if pagination.has_next %}
+    <a href="{{ url_for('complaints.complaint_archived', page=pagination.next_num) }}" 
+       class="btn btn-outline">Вперёд →</a>
+    {% endif %}
+</div>
+{% endif %}
+
+{% else %}
+<div class="alert alert-info" style="text-align: center; padding: var(--space-8);">
+    <span style="font-size: 3rem; display: block; margin-bottom: var(--space-4);">📭</span>
+    <h3>Архив пуст</h3>
+    <p style="color: var(--text-muted); margin: var(--space-2) 0 var(--space-4);">
+        {% if current_user.is_authenticated %}
+        У вас пока нет решённых жалоб
+        {% else %}
+        Войдите в систему, чтобы видеть свои решённые жалобы
+        {% endif %}
+    </p>
+    {% if current_user.is_authenticated %}
+    <a href="{{ url_for('complaints.complaint_list') }}" class="btn btn-outline-primary">Смотреть все жалобы</a>
+    {% else %}
+    <a href="{{ url_for('auth.login') }}" class="btn btn-primary">Войти</a>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}

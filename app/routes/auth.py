@@ -31,7 +31,7 @@ def register():
         flash('Регистрация прошла успешно. Войдите в систему.', 'success')
         return redirect(url_for('auth.login'))
 
-    return render_template('auth/register.html', form=form)
+    return render_template('auth/register_modern.html', form=form)
 
 
 @auth_bp.route('/login', methods=['GET', 'POST'])
@@ -50,7 +50,7 @@ def login():
             return redirect(next_page or url_for('main.index'))
         flash('Неверный email или пароль.', 'danger')
 
-    return render_template('auth/login.html', form=form)
+    return render_template('auth/login_modern.html', form=form)
 
 
 @auth_bp.route('/logout')

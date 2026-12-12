@@ -69,6 +69,7 @@ def create_app():
         from werkzeug.security import generate_password_hash
         from app.models import User
         
+        # Демо-житель
         if not User.query.filter_by(email='user1@example.com').first():
             demo_user = User(
                 username='user1',
@@ -77,8 +78,9 @@ def create_app():
                 role='user'
             )
             db.session.add(demo_user)
-            print('Создан демо-пользователь: user1')
+            print('✅ Создан демо-пользователь: user1@example.com (пароль: user123)')
         
+        # Демо-администратор
         if not User.query.filter_by(email='admin@example.com').first():
             demo_admin = User(
                 username='admin',
@@ -87,7 +89,7 @@ def create_app():
                 role='admin'
             )
             db.session.add(demo_admin)
-            print('Создан демо-администратор: admin')
+            print('✅ Создан демо-администратор: admin@example.com (пароль: admin123)')
         
         db.session.commit()
 

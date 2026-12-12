@@ -1,0 +1,66 @@
+{% extends "base_modern.html" %}
+
+{% block title %}Регистрация — Жалобы жителей{% endblock %}
+
+{% block content %}
+<div style="min-height: 60vh; display: flex; align-items: center; justify-content: center; padding: var(--space-8) 0;">
+    <div style="width: 100%; max-width: 420px;">
+        <div style="text-align: center; margin-bottom: var(--space-8);">
+            <div style="width: 80px; height: 80px; background: linear-gradient(135deg, #f97316 0%, #fb923c 100%); border-radius: 1rem; display: flex; align-items: center; justify-content: center; font-size: 2.5rem; margin: 0 auto var(--space-4); box-shadow: 0 0 20px rgba(249, 115, 22, 0.3);">🚀</div>
+            <h1>Создать аккаунт</h1>
+            <p style="color: #71717a;">Присоединяйтесь к платформе</p>
+        </div>
+        
+        <div class="card">
+            <div class="card-body">
+                <form method="POST">
+                    {{ form.hidden_tag() }}
+                    
+                    <div class="form-group">
+                        <label class="form-label">Имя пользователя</label>
+                        <input type="text" name="username" class="form-input" placeholder="Придумайте имя пользователя" required value="{{ form.username.data if form.username.data else '' }}">
+                        {% if form.username.errors %}
+                        <p class="form-error">{{ form.username.errors[0] }}</p>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Email</label>
+                        <input type="email" name="email" class="form-input" placeholder="example@mail.ru" required value="{{ form.email.data if form.email.data else '' }}">
+                        {% if form.email.errors %}
+                        <p class="form-error">{{ form.email.errors[0] }}</p>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Пароль</label>
+                        <input type="password" name="password" class="form-input" placeholder="Минимум 6 символов" required>
+                        {% if form.password.errors %}
+                        <p class="form-error">{{ form.password.errors[0] }}</p>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Подтверждение пароля</label>
+                        <input type="password" name="password2" class="form-input" placeholder="Повторите пароль" required>
+                        {% if form.password2.errors %}
+                        <p class="form-error">{{ form.password2.errors[0] }}</p>
+                        {% endif %}
+                    </div>
+                    
+                    <button type="submit" class="btn btn-accent btn-lg w-100">
+                        Зарегистрироваться
+                    </button>
+                </form>
+            </div>
+        </div>
+        
+        <div style="text-align: center; margin-top: var(--space-6);">
+            <p style="color: #71717a;">
+                Уже есть аккаунт? 
+                <a href="{{ url_for('auth.login') }}" style="font-weight: 600; color: #818cf8;">Войти</a>
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}

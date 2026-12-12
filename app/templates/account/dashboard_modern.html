@@ -1,0 +1,111 @@
+{% extends "base_modern.html" %}
+
+{% block title %}Профиль — Жалобы жителей{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 1.5rem;">
+    <h1 style="margin-bottom: 0.25rem;">👤 Личный кабинет</h1>
+    <p style="color: #71717a; margin: 0;">Управляйте своими жалобами</p>
+</div>
+
+<!-- User Info -->
+<div class="card" style="margin-bottom: 1.5rem;">
+    <div class="card-body">
+        <div style="display: flex; align-items: center; gap: 1rem;">
+            <div style="width: 64px; height: 64px; background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); border-radius: 9999px; display: flex; align-items: center; justify-content: center; font-size: 1.75rem; font-weight: 700; color: white;">
+                {{ current_user.username[0]|upper }}
+            </div>
+            <div>
+                <h3 style="margin: 0;">{{ current_user.username }}</h3>
+                <p style="color: #71717a; margin: 0.25rem 0 0;">{{ current_user.email }}</p>
+                <div style="display: flex; gap: 0.75rem; margin-top: 0.5rem;">
+                    {% if current_user.is_admin() %}
+                    <span class="badge badge-primary">Администратор</span>
+                    {% else %}
+                    <span class="badge badge-secondary">Житель</span>
+                    {% endif %}
+                    {% if unread_count > 0 %}
+                    <span class="badge badge-danger">{{ unread_count }} уведомлений</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Stats -->
+<div class="stats-grid" style="margin-bottom: 1.5rem;">
+    <div class="stat-card primary">
+        <div class="stat-value">{{ user_complaints|length }}</div>
+        <div class="stat-label">Моих жалоб</div>
+    </div>
+    <div class="stat-card danger">
+        <div class="stat-value">{{ user_complaints|selectattr('status', 'equalto', 'принято')|list|length }}</div>
+        <div class="stat-label">Ожидают</div>
+    </div>
+    <div class="stat-card warning">
+        <div class="stat-value">{{ user_complaints|selectattr('status', 'equalto', 'в работе')|list|length }}</div>
+        <div class="stat-label">В работе</div>
+    </div>
+    <div class="stat-card success">
+        <div class="stat-value">{{ user_complaints|selectattr('status', 'equalto', 'решено')|list|length }}</div>
+        <div class="stat-label">Решено</div>
+    </div>
+</div>
+
+<!-- My Complaints -->
+<div class="card">
+    <div class="card-header" style="display: flex; align-items: center; justify-content: space-between;">
+        <h3 class="card-header-title" style="margin: 0;">📋 Мои жалобы</h3>
+        <a href="{{ url_for('complaints.create_complaint') }}" class="btn btn-sm btn-accent">✍️ Новая жалоба</a>
+    </div>
+    <div class="card-body" style="padding: 0;">
+        {% if user_complaints %}
+        <div style="overflow-x: auto;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Заголовок</th>
+                        <th>Категория</th>
+                        <th>Статус</th>
+                        <th>Дата</th>
+                        <th style="text-align: right;">Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for complaint in user_complaints %}
+                    <tr>
+                        <td>
+                            <a href="{{ url_for('complaints.complaint_detail', id=complaint.id) }}" style="color: #f4f4f5; font-weight: 500;">
+                                {{ complaint.title[:40] }}{% if complaint.title|length > 40 %}...{% endif %}
+                            </a>
+                        </td>
+                        <td style="color: #a1a1aa;">{{ complaint.category }}</td>
+                        <td>
+                            {% if complaint.status == 'решено' %}
+                            <span class="badge badge-success">Решено</span>
+                            {% elif complaint.status == 'в работе' %}
+                            <span class="badge badge-warning">В работе</span>
+                            {% else %}
+                            <span class="badge badge-danger">Принято</span>
+                            {% endif %}
+                        </td>
+                        <td style="font-size: 0.875rem;">{{ complaint.created_at.strftime('%d.%m.%Y') }}</td>
+                        <td style="text-align: right;">
+                            <a href="{{ url_for('complaints.complaint_detail', id=complaint.id) }}" class="btn btn-sm btn-outline">Открыть</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div style="text-align: center; padding: 2rem; color: #71717a;">
+            <span style="font-size: 2rem;">📭</span>
+            <p style="margin-top: 0.5rem;">У вас пока нет жалоб</p>
+            <a href="{{ url_for('complaints.create_complaint') }}" class="btn btn-accent" style="margin-top: 1rem;">Подать жалобу</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

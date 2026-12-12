@@ -1,0 +1,47 @@
+{% extends "base_modern.html" %}
+
+{% block title %}Демо-аккаунт — Админ-панель{% endblock %}
+
+{% block content %}
+<div style="max-width: 500px; margin: 0 auto;">
+    <div style="margin-bottom: var(--space-6);">
+        <a href="{{ url_for('admin.admin_dashboard') }}" style="color: var(--gray-500);">← Назад</a>
+        <h1 style="margin-top: var(--space-3);">🧪 Создать демо-аккаунт</h1>
+    </div>
+    
+    <div class="card">
+        <div class="card-body">
+            <p style="color: var(--gray-500); margin-bottom: var(--space-5);">
+                Быстрое создание тестового аккаунта для демонстрации
+            </p>
+            
+            <form method="POST">
+                {{ form.hidden_tag() }}
+                
+                <div class="form-group">
+                    <label class="form-label">{{ form.username.label.text }}</label>
+                    {{ form.username(class="form-input", placeholder="Имя пользователя") }}
+                    {% if form.username.errors %}
+                    <p class="form-error">{{ form.username.errors[0] }}</p>
+                    {% endif %}
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">{{ form.password.label.text }}</label>
+                    {{ form.password(class="form-input", placeholder="Пароль") }}
+                    {% if form.password.errors %}
+                    <p class="form-error">{{ form.password.errors[0] }}</p>
+                    {% endif %}
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">{{ form.role.label.text }}</label>
+                    {{ form.role(class="form-select") }}
+                </div>
+                
+                <button type="submit" class="btn btn-accent btn-lg w-100">Создать демо-аккаунт</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

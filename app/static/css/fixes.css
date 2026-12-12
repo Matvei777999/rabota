@@ -2,15 +2,14 @@
    ФИНАЛЬНЫЕ ИСПРАВЛЕНИЯ ДЛЯ ПРЕЗЕНТАЦИИ
    ============================================ */
 
-/* 1. ИСПРАВЛЕНИЕ КАРТЫ */
+/* 1. ИСПРАВЛЕНИЕ КАРТЫ - адаптивная высота */
 #map {
     width: 100%;
-    height: 500px;
+    height: 100%;
+    min-height: 400px;
     border-radius: 10px;
-    border: 2px solid #dee2e6;
-    background: #f8f9fa;
+    background: #1a1a1f;
     position: relative;
-    margin: 20px 0;
 }
 
 #map.loading::after {

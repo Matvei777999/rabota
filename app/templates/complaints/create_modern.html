@@ -1,0 +1,290 @@
+{% extends "base_modern.html" %}
+
+{% block title %}Подать жалобу — Жалобы жителей{% endblock %}
+
+{% block extra_css %}
+<script src="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css" />
+<style>
+.map-container {
+    height: 350px;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 2px solid #27272a;
+    background: #1a1a2e;
+}
+.maplibregl-ctrl-group {
+    background: #1e1e24 !important;
+    border: 1px solid #3f3f46 !important;
+    border-radius: 12px !important;
+}
+.maplibregl-ctrl-group button {
+    width: 36px !important;
+    height: 36px !important;
+    background: #1e1e24 !important;
+}
+.maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+    filter: invert(1);
+}
+.maplibregl-ctrl-geolocate {
+    background: #a855f7 !important;
+    border-radius: 8px !important;
+}
+.quick-action-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    background: linear-gradient(135deg, #a855f7, #6366f1);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+.quick-action-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(168, 85, 247, 0.4);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="max-width: 800px; margin: 0 auto;">
+    <div style="margin-bottom: 1.5rem;">
+        <h1 style="margin-bottom: 0.25rem; font-size: 2rem;">✍️ Подать жалобу</h1>
+        <p style="color: #71717a; margin: 0;">Заполните форму, чтобы сообщить о проблеме</p>
+    </div>
+    
+    <!-- Quick actions -->
+    <div class="card" style="margin-bottom: 1.5rem; border-left: 4px solid #a855f7;">
+        <div class="card-body">
+            <h4 style="margin-bottom: 0.75rem; display: flex; align-items: center; gap: 8px;">
+                <span style="font-size: 1.25rem;">⚡</span> Быстрые действия
+            </h4>
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                <button type="button" class="quick-action-btn" onclick="getMyLocation()">
+                    📍 Определить моё местоположение
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="card">
+        <div class="card-body">
+            <form method="POST" enctype="multipart/form-data" id="complaint-form">
+                {{ form.hidden_tag() }}
+                
+                <div class="form-group">
+                    <label class="form-label">Заголовок <span style="color: #ef4444;">*</span></label>
+                    <input type="text" name="title" class="form-input" id="title-input" placeholder="Краткое описание проблемы" required value="{{ form.title.data if form.title.data else '' }}" maxlength="200">
+                    {% if form.title.errors %}
+                    <p class="form-error">{{ form.title.errors[0] }}</p>
+                    {% endif %}
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Описание <span style="color: #ef4444;">*</span></label>
+                    <textarea name="description" class="form-textarea" id="description-input" placeholder="Опишите проблему подробнее..." rows="5" required>{{ form.description.data if form.description.data else '' }}</textarea>
+                    {% if form.description.errors %}
+                    <p class="form-error">{{ form.description.errors[0] }}</p>
+                    {% endif %}
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Категория <span style="color: #ef4444;">*</span></label>
+                    <select name="category" class="form-select" required>
+                        <option value="">Выберите категорию</option>
+                        {% for value, label in form.category.choices %}
+                        <option value="{{ value }}" {% if form.category.data == value %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                    {% if form.category.errors %}
+                    <p class="form-error">{{ form.category.errors[0] }}</p>
+                    {% endif %}
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">📷 Фотография</label>
+                    <input type="file" name="image" class="form-input" accept="image/*" style="padding: 0.5rem;">
+                    <p class="form-help">Максимум 16 МБ. Форматы: JPG, PNG, WebP</p>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">📍 Местоположение</label>
+                    
+                    <!-- Coordinates inputs -->
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 0.75rem;">
+                        <div>
+                            <label class="form-label" style="font-size: 0.75rem;">Широта</label>
+                            <input type="number" step="any" name="latitude" id="latitude-input" class="form-input" placeholder="55.7558" value="{{ request.form.get('latitude', '') }}">
+                        </div>
+                        <div>
+                            <label class="form-label" style="font-size: 0.75rem;">Долгота</label>
+                            <input type="number" step="any" name="longitude" id="longitude-input" class="form-input" placeholder="37.6173" value="{{ request.form.get('longitude', '') }}">
+                        </div>
+                    </div>
+                    
+                    <!-- Map -->
+                    <div class="map-container">
+                        <div id="location-map" style="width: 100%; height: 100%;"></div>
+                    </div>
+                    <p class="form-help">Кликните на карту или используйте кнопку определения местоположения</p>
+                </div>
+                
+                <div style="display: flex; gap: 0.75rem; margin-top: 1.5rem;">
+                    <button type="submit" class="btn btn-accent btn-lg" style="flex: 1;">
+                        📤 Отправить жалобу
+                    </button>
+                    <a href="{{ url_for('complaints.complaint_list') }}" class="btn btn-outline btn-lg">
+                        Отмена
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // =====================================================
+    // MapTiler API Key - ЗАМЕНИТЕ НА ВАШ КЛЮЧ
+    // =====================================================
+    const MAPTILER_API_KEY = '2IUFjvSbf1HxZv3B531A';
+    // =====================================================
+
+    const mapStyle = `https://api.maptiler.com/maps/0527f8e2-6e7d-4620-8655-6ec4c498a290/style.json?key=${MAPTILER_API_KEY}`;
+
+    // Инициализация карты
+    const map = new maplibregl.Map({
+        container: 'location-map',
+        style: mapStyle,
+        center: [37.6173, 55.7558],
+        zoom: 11,
+        pitch: 30
+    });
+
+    // Добавляем контролы
+    map.addControl(new maplibregl.NavigationControl(), 'top-right');
+    
+    // Контрол геолокации
+    const geolocateControl = new maplibregl.GeolocateControl({
+        positionOptions: { enableHighAccuracy: true },
+        trackUserLocation: false,
+        showUserHeading: false,
+        showAccuracyCircle: true
+    });
+    map.addControl(geolocateControl, 'top-right');
+
+    let marker = null;
+
+    // Функция установки маркера
+    function setMarker(lat, lng) {
+        document.getElementById('latitude-input').value = lat.toFixed(6);
+        document.getElementById('longitude-input').value = lng.toFixed(6);
+
+        // Удаляем старый маркер
+        if (marker) {
+            marker.remove();
+        }
+
+        // Создаём элемент маркера
+        const el = document.createElement('div');
+        el.style.cssText = `
+            width: 32px;
+            height: 32px;
+            background: #a855f7;
+            border: 3px solid white;
+            border-radius: 50%;
+            box-shadow: 0 0 15px #a855f7, 0 4px 8px rgba(0,0,0,0.3);
+            cursor: grab;
+        `;
+
+        marker = new maplibregl.Marker({ element: el, draggable: true })
+            .setLngLat([lng, lat])
+            .addTo(map);
+
+        // Обновляем координаты при перетаскивании
+        marker.on('dragend', function() {
+            const lngLat = marker.getLngLat();
+            document.getElementById('latitude-input').value = lngLat.lat.toFixed(6);
+            document.getElementById('longitude-input').value = lngLat.lng.toFixed(6);
+        });
+
+        map.flyTo({
+            center: [lng, lat],
+            zoom: 15
+        });
+    }
+
+    // Клик по карте
+    map.on('click', function(e) {
+        setMarker(e.lngLat.lat, e.lngLat.lng);
+    });
+
+    // Обновление из полей ввода
+    const latInput = document.getElementById('latitude-input');
+    const lngInput = document.getElementById('longitude-input');
+
+    latInput.addEventListener('change', function() {
+        const lat = parseFloat(this.value);
+        const lng = parseFloat(lngInput.value);
+        if (!isNaN(lat) && !isNaN(lng)) {
+            setMarker(lat, lng);
+        }
+    });
+
+    lngInput.addEventListener('change', function() {
+        const lat = parseFloat(latInput.value);
+        const lng = parseFloat(this.value);
+        if (!isNaN(lat) && !isNaN(lng)) {
+            setMarker(lat, lng);
+        }
+    });
+
+    // Получение местоположения
+    window.getMyLocation = function() {
+        const btn = document.querySelector('.quick-action-btn');
+        const originalText = btn.innerHTML;
+        btn.innerHTML = '⏳ Определение...';
+        btn.disabled = true;
+
+        if (!navigator.geolocation) {
+            alert('Геолокация не поддерживается браузером');
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+            return;
+        }
+
+        navigator.geolocation.getCurrentPosition(
+            function(pos) {
+                setMarker(pos.coords.latitude, pos.coords.longitude);
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            },
+            function(error) {
+                let message = 'Не удалось определить местоположение';
+                if (error.code === error.PERMISSION_DENIED) {
+                    message = 'Доступ к геолокации запрещён. Разрешите доступ в настройках браузера.';
+                }
+                alert(message);
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            },
+            { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+        );
+    };
+
+    // Проверяем URL параметры
+    const urlParams = new URLSearchParams(window.location.search);
+    const urlLat = urlParams.get('lat');
+    const urlLng = urlParams.get('lng');
+    if (urlLat && urlLng) {
+        setMarker(parseFloat(urlLat), parseFloat(urlLng));
+    }
+});
+</script>
+{% endblock %}

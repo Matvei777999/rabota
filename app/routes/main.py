@@ -19,7 +19,7 @@ def index():
     pending = Complaint.query.filter_by(status='принято').count()
     in_progress = Complaint.query.filter_by(status='в работе').count()
     resolved = Complaint.query.filter_by(status='решено').count()
-    return render_template('index.html',
+    return render_template('index_modern.html',
                            recent_complaints=recent_complaints,
                            total_complaints=total,
                            pending_count=pending,
@@ -30,7 +30,12 @@ def index():
 @main_bp.route('/map')
 def map_page():
     """Страница интерактивной карты."""
-    return render_template('map.html')
+    from app.models import Complaint
+    complaints = Complaint.query.filter(
+        Complaint.latitude.isnot(None),
+        Complaint.longitude.isnot(None)
+    ).all()
+    return render_template('map_modern.html', complaints=complaints)
 
 
 @main_bp.route('/account')
@@ -41,8 +46,8 @@ def account():
         author_id=current_user.id
     ).order_by(Complaint.created_at.desc()).all()
     unread_count = len([n for n in current_user.notifications if not n.is_read])
-    return render_template('account/dashboard.html',
-                           complaints=my_complaints,
+    return render_template('account/dashboard_modern.html',
+                           user_complaints=my_complaints,
                            unread_count=unread_count)
 
 
@@ -54,7 +59,7 @@ def notifications():
     notifs = Notification.query.filter_by(user_id=current_user.id) \
         .order_by(Notification.created_at.desc()) \
         .paginate(page=page, per_page=10, error_out=False)
-    return render_template('notifications/list.html', notifications=notifs)
+    return render_template('notifications/list_modern.html', notifications=notifs)
 
 
 @main_bp.route('/notifications/mark-read/<int:id>', methods=['POST'])

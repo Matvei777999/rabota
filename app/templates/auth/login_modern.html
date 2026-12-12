@@ -1,0 +1,85 @@
+{% extends "base_modern.html" %}
+
+{% block title %}Вход — Жалобы жителей{% endblock %}
+
+{% block content %}
+<div style="min-height: 60vh; display: flex; align-items: center; justify-content: center;">
+    <div style="width: 100%; max-width: 420px;">
+        <div style="text-align: center; margin-bottom: var(--space-8);">
+            <div style="width: 80px; height: 80px; background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); border-radius: 1rem; display: flex; align-items: center; justify-content: center; font-size: 2.5rem; margin: 0 auto var(--space-4); box-shadow: 0 0 20px rgba(99, 102, 241, 0.3);">🏘</div>
+            <h1>Добро пожаловать</h1>
+            <p style="color: #71717a;">Войдите в свой аккаунт</p>
+        </div>
+        
+        <!-- Demo accounts -->
+        <div class="card" style="margin-bottom: 1.5rem; border: 2px solid #a855f7;">
+            <div class="card-body" style="padding: 1.25rem;">
+                <h4 style="margin-bottom: 1rem; text-align: center; color: #a855f7;">🎮 Демо-вход без пароля</h4>
+                <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+                    <a href="{{ url_for('auth.demo_login', account_key='demo_admin') }}" 
+                       class="btn btn-primary btn-lg w-100" 
+                       style="display: flex; align-items: center; justify-content: center; gap: 0.5rem;">
+                        <span style="font-size: 1.25rem;">🛡</span>
+                        <span>Администратор</span>
+                    </a>
+                    <a href="{{ url_for('auth.demo_login', account_key='demo_user') }}" 
+                       class="btn btn-outline btn-lg w-100"
+                       style="display: flex; align-items: center; justify-content: center; gap: 0.5rem;">
+                        <span style="font-size: 1.25rem;">👤</span>
+                        <span>Житель</span>
+                    </a>
+                </div>
+                <p style="text-align: center; font-size: 0.8125rem; color: #71717a; margin: 0.75rem 0 0 0;">
+                    Быстрый вход для тестирования
+                </p>
+            </div>
+        </div>
+        
+        <div style="text-align: center; margin-bottom: 1rem;">
+            <span style="color: #52525b; font-size: 0.875rem;">— или войдите с паролем —</span>
+        </div>
+        
+        <div class="card">
+            <div class="card-body">
+                <form method="POST">
+                    {{ form.hidden_tag() }}
+                    
+                    <div class="form-group">
+                        <label class="form-label">Email</label>
+                        <input type="email" name="email" class="form-input" placeholder="Введите email" required value="{{ form.email.data if form.email.data else '' }}">
+                        {% if form.email.errors %}
+                        <p class="form-error">{{ form.email.errors[0] }}</p>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Пароль</label>
+                        <input type="password" name="password" class="form-input" placeholder="Введите пароль" required>
+                        {% if form.password.errors %}
+                        <p class="form-error">{{ form.password.errors[0] }}</p>
+                        {% endif %}
+                    </div>
+                    
+                    <div style="display: flex; align-items: center; margin-bottom: var(--space-5);">
+                        <label style="display: flex; align-items: center; gap: var(--space-2); cursor: pointer; font-size: 0.9375rem; color: #a1a1aa;">
+                            <input type="checkbox" name="remember" value="y">
+                            Запомнить меня
+                        </label>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary btn-lg w-100">
+                        Войти
+                    </button>
+                </form>
+            </div>
+        </div>
+        
+        <div style="text-align: center; margin-top: var(--space-6);">
+            <p style="color: #71717a;">
+                Нет аккаунта? 
+                <a href="{{ url_for('auth.register') }}" style="font-weight: 600; color: #818cf8;">Зарегистрироваться</a>
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}

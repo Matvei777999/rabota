@@ -1,0 +1,54 @@
+{% extends "base_modern.html" %}
+
+{% block title %}Создать пользователя — Админ-панель{% endblock %}
+
+{% block content %}
+<div style="max-width: 500px; margin: 0 auto;">
+    <div style="margin-bottom: var(--space-6);">
+        <a href="{{ url_for('admin.admin_users') }}" style="color: var(--gray-500);">← К списку пользователей</a>
+        <h1 style="margin-top: var(--space-3);">👤 Создать пользователя</h1>
+    </div>
+    
+    <div class="card">
+        <div class="card-body">
+            <form method="POST">
+                {{ form.hidden_tag() }}
+                
+                <div class="form-group">
+                    <label class="form-label">{{ form.username.label.text }}</label>
+                    {{ form.username(class="form-input", placeholder="Имя пользователя") }}
+                    {% if form.username.errors %}
+                    <p class="form-error">{{ form.username.errors[0] }}</p>
+                    {% endif %}
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">{{ form.email.label.text }}</label>
+                    {{ form.email(class="form-input", placeholder="email@example.com") }}
+                    {% if form.email.errors %}
+                    <p class="form-error">{{ form.email.errors[0] }}</p>
+                    {% endif %}
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">{{ form.password.label.text }}</label>
+                    {{ form.password(class="form-input", placeholder="Минимум 6 символов") }}
+                    {% if form.password.errors %}
+                    <p class="form-error">{{ form.password.errors[0] }}</p>
+                    {% endif %}
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">{{ form.role.label.text }}</label>
+                    {{ form.role(class="form-select") }}
+                </div>
+                
+                <div style="display: flex; gap: var(--space-3); margin-top: var(--space-6);">
+                    <button type="submit" class="btn btn-primary btn-lg" style="flex: 1;">Создать</button>
+                    <a href="{{ url_for('admin.admin_users') }}" class="btn btn-outline btn-lg">Отмена</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

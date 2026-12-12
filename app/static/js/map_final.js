@@ -1,233 +1,204 @@
-// ФИНАЛЬНАЯ ПРОСТАЯ РАБОЧАЯ КАРТА
-let map = null;
-let userMarker = null;
+/**
+ * ФИНАЛЬНАЯ ВЕРСИЯ КАРТЫ ЖАЛОБ
+ * Использует OpenStreetMap (бесплатно, без API ключа)
+ */
 
-// Основная функция инициализации
+// Глобальные переменные
+let map = null;
+let markers = [];
+let userMarker = null;
+let allComplaints = [];
+let userLocation = null;
+
+// Фильтры
+let activeStatuses = ['принято', 'в работе', 'решено'];
+let activeCategory = '';
+
+/**
+ * Инициализация карты
+ */
 function initMapFinal() {
-    console.log('Инициализация карты...');
+    console.log('🗺 Инициализация карты...');
     
     try {
-        // 1. Проверяем элемент карты
+        // Проверяем элемент карты
         const mapElement = document.getElementById('map');
         if (!mapElement) {
-            console.error('Ошибка: элемент #map не найден');
-            showMapError('Элемент карты не найден');
+            console.error('❌ Элемент #map не найден');
             return;
         }
         
-        // 2. Инициализируем карту
-        map = L.map('map').setView([55.7558, 37.6173], 12);
+        // Создаём карту с центром в Москве
+        map = L.map('map', {
+            center: [55.7558, 37.6173],
+            zoom: 11,
+            zoomControl: false
+        });
         
-        // 3. Добавляем тайлы (основной + запасной)
+        // Добавляем OpenStreetMap тайлы (бесплатные, без ключа)
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            attribution: '© OpenStreetMap',
+            attribution: '© <a href="https://openstreetmap.org">OpenStreetMap</a>',
             maxZoom: 19
         }).addTo(map);
         
-        // 4. Простой зум-контрол
+        // Добавляем контрол зума справа сверху
         L.control.zoom({ position: 'topright' }).addTo(map);
         
-        // 5. Загружаем жалобы
+        // Загружаем жалобы
         loadComplaintsFinal();
         
-        // 6. Определяем местоположение пользователя
-        findUserLocation();
+        // Определяем местоположение пользователя
+        setTimeout(locateUserSilent, 1000);
         
-        // 7. Добавляем кнопку "Моё местоположение"
-        addLocationButtonFinal();
-        
-        console.log('Карта успешно инициализирована');
-        mapElement.classList.remove('loading');
+        console.log('✅ Карта инициализирована');
         
     } catch (error) {
-        console.error('Критическая ошибка инициализации карты:', error);
+        console.error('❌ Ошибка инициализации карты:', error);
         showMapError('Не удалось загрузить карту');
     }
 }
 
-// Загрузка жалоб
+/**
+ * Загрузка жалоб с сервера
+ */
 async function loadComplaintsFinal() {
     try {
-        console.log('Загрузка жалоб...');
-        const response = await fetch('/api/complaints/markers');
+        console.log('📡 Загрузка жалоб...');
         
+        const response = await fetch('/api/complaints/markers');
         if (!response.ok) {
-            throw new Error(`HTTP ошибка: ${response.status}`);
+            throw new Error(`HTTP ${response.status}`);
         }
         
-        const complaints = await response.json();
-        console.log(`Загружено ${complaints.length} жалоб`);
+        allComplaints = await response.json();
+        console.log(`✅ Загружено ${allComplaints.length} жалоб`);
         
-        // Отображаем жалобы
-        displayComplaintsFinal(complaints);
-        
-        // Обновляем статистику
-        updateStatsFinal(complaints);
+        // Обновляем отображение
+        displayComplaintsFinal();
+        updateStatsFinal();
         
     } catch (error) {
-        console.error('Ошибка загрузки жалоб:', error);
+        console.error('❌ Ошибка загрузки жалоб:', error);
         showToast('Не удалось загрузить жалобы', 'warning');
     }
 }
 
-// Отображение жалоб на карте
-function displayComplaintsFinal(complaints) {
-    // Очищаем старые маркеры (если есть)
-    if (window.complaintMarkers) {
-        window.complaintMarkers.forEach(marker => map.removeLayer(marker));
-    }
+/**
+ * Отображение жалоб на карте
+ */
+function displayComplaintsFinal() {
+    // Удаляем старые маркеры
+    clearMarkers();
     
-    window.complaintMarkers = [];
-    
-    complaints.forEach(complaint => {
-        if (!complaint.latitude || !complaint.longitude) return;
-        
-        // Цвет в зависимости от статуса
-        let color = '#6c757d'; // серый по умолчанию
-        if (complaint.status === 'принято') color = '#dc3545';
-        if (complaint.status === 'в работе') color = '#ffc107';
-        if (complaint.status === 'решено') color = '#28a745';
-        
-        // Создаем маркер
-        const marker = L.marker([complaint.latitude, complaint.longitude], {
-            icon: L.divIcon({
-                className: 'complaint-marker',
-                html: `<div style="
-                    background: ${color};
-                    width: 12px;
-                    height: 12px;
-                    border-radius: 50%;
-                    border: 2px solid white;
-                    box-shadow: 0 0 5px rgba(0,0,0,0.3);
-                "></div>`,
-                iconSize: [16, 16],
-                iconAnchor: [8, 8]
-            })
-        }).addTo(map);
-        
-        // Попап с информацией
-        const popupContent = `
-            <div style="min-width: 200px; max-width: 250px;">
-                <strong>${complaint.title}</strong>
-                <div class="mt-2">
-                    <span class="badge" style="background: ${color}; color: white;">${complaint.status}</span>
-                    <span class="badge bg-secondary">${complaint.category}</span>
-                </div>
-                <p class="small mt-2 mb-2">${complaint.description ? complaint.description.substring(0, 80) + '...' : ''}</p>
-                <a href="/complaints/${complaint.id}" class="btn btn-sm btn-primary w-100">Подробнее</a>
-            </div>
-        `;
-        
-        marker.bindPopup(popupContent);
-        window.complaintMarkers.push(marker);
+    // Фильтруем
+    const filtered = allComplaints.filter(c => {
+        if (!c.latitude || !c.longitude) return false;
+        if (!activeStatuses.includes(c.status)) return false;
+        if (activeCategory && c.category !== activeCategory) return false;
+        return true;
     });
-}
-
-// Определение местоположения пользователя
-function findUserLocation() {
-    if (!navigator.geolocation) {
-        console.warn('Геолокация не поддерживается');
-        return;
-    }
     
-    navigator.geolocation.getCurrentPosition(
-        function(position) {
-            const lat = position.coords.latitude;
-            const lng = position.coords.longitude;
-            
-            // Сохраняем координаты
-            window.userLocation = { lat, lng };
-            
-            // Центрируем карту
-            map.setView([lat, lng], 15);
-            
-            // Добавляем маркер пользователя
-            if (userMarker) {
-                map.removeLayer(userMarker);
-            }
-            
-            userMarker = L.marker([lat, lng], {
-                icon: L.divIcon({
-                    className: 'user-marker',
-                    html: `<div style="
-                        background: #4f46e5;
-                        width: 16px;
-                        height: 16px;
-                        border-radius: 50%;
-                        border: 3px solid white;
-                        box-shadow: 0 0 10px rgba(79,70,229,0.5);
-                    "></div>`,
-                    iconSize: [22, 22],
-                    iconAnchor: [11, 11]
-                })
-            }).addTo(map);
-            
-            userMarker.bindPopup('<strong>📍 Вы здесь</strong>').openPopup();
-            
-            console.log('Местоположение определено:', lat, lng);
-            showToast('Ваше местоположение определено!', 'success');
-            
-        },
-        function(error) {
-            console.warn('Ошибка геолокации:', error.message);
-            showToast('Не удалось определить местоположение', 'warning');
-        },
-        {
-            enableHighAccuracy: true,
-            timeout: 10000,
-            maximumAge: 60000
+    // Создаём маркеры
+    filtered.forEach(complaint => {
+        const marker = createComplaintMarker(complaint);
+        if (marker) {
+            markers.push(marker);
         }
-    );
+    });
+    
+    console.log(`📍 Отображено ${markers.length} маркеров`);
 }
 
-// Кнопка "Моё местоположение"
-function addLocationButtonFinal() {
-    const control = L.control({ position: 'topright' });
-    
-    control.onAdd = function() {
-        const div = L.DomUtil.create('div', 'location-control');
-        div.innerHTML = `
-            <button onclick="centerOnUser()" class="btn btn-primary btn-sm shadow-sm" 
-                    style="background: #4f46e5; color: white; border: none; border-radius: 6px; padding: 6px 10px; font-size: 14px;">
-                <span style="font-size: 16px;">📍</span> Моё место
-            </button>
-        `;
-        return div;
+/**
+ * Создание маркера жалобы
+ */
+function createComplaintMarker(complaint) {
+    // Цвет по статусу
+    const colors = {
+        'принято': '#ef4444',
+        'в работе': '#f59e0b',
+        'решено': '#10b981'
     };
+    const color = colors[complaint.status] || '#6366f1';
     
-    control.addTo(map);
+    // Создаём иконку
+    const icon = L.divIcon({
+        className: 'complaint-marker',
+        html: `<div style="
+            width: 20px;
+            height: 20px;
+            background: ${color};
+            border: 2px solid white;
+            border-radius: 50%;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+        "></div>`,
+        iconSize: [20, 20],
+        iconAnchor: [10, 10]
+    });
+    
+    // Создаём маркер
+    const marker = L.marker([complaint.latitude, complaint.longitude], { icon })
+        .addTo(map);
+    
+    // Создаём попап
+    const popupContent = `
+        <div style="min-width: 200px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
+            <div style="font-weight: 600; font-size: 14px; margin-bottom: 8px; color: #1a1a1a;">
+                ${escapeHtml(complaint.title)}
+            </div>
+            <div style="display: flex; gap: 6px; margin-bottom: 8px;">
+                <span style="padding: 2px 8px; background: ${color}20; color: ${color}; border-radius: 12px; font-size: 11px; font-weight: 500;">
+                    ${complaint.status}
+                </span>
+                <span style="padding: 2px 8px; background: #e5e7eb; color: #374151; border-radius: 12px; font-size: 11px;">
+                    ${complaint.category}
+                </span>
+            </div>
+            <div style="font-size: 12px; color: #6b7280; margin-bottom: 10px; line-height: 1.4;">
+                ${escapeHtml(complaint.description || '').substring(0, 80)}...
+            </div>
+            <a href="/complaints/${complaint.id}" style="
+                display: block;
+                text-align: center;
+                padding: 8px;
+                background: #4f46e5;
+                color: white;
+                text-decoration: none;
+                border-radius: 6px;
+                font-size: 13px;
+                font-weight: 500;
+            ">Подробнее →</a>
+        </div>
+    `;
+    
+    marker.bindPopup(popupContent);
+    
+    return marker;
 }
 
-// Центрирование на пользователе
-function centerOnUser() {
-    if (window.userLocation && map) {
-        map.setView([window.userLocation.lat, window.userLocation.lng], 15);
-        if (userMarker) {
-            userMarker.openPopup();
-        }
-        showToast('Карта центрирована на вас', 'info');
-    } else {
-        findUserLocation();
-    }
+/**
+ * Очистка маркеров
+ */
+function clearMarkers() {
+    markers.forEach(m => map.removeLayer(m));
+    markers = [];
 }
 
-// Обновление статистики
-function updateStatsFinal(complaints) {
-    const total = complaints.length;
-    const pending = complaints.filter(c => c.status === 'принято').length;
-    const inProgress = complaints.filter(c => c.status === 'в работе').length;
-    const resolved = complaints.filter(c => c.status === 'решено').length;
+/**
+ * Обновление статистики
+ */
+function updateStatsFinal() {
+    const total = allComplaints.length;
+    const pending = allComplaints.filter(c => c.status === 'принято').length;
+    const inProgress = allComplaints.filter(c => c.status === 'в работе').length;
+    const resolved = allComplaints.filter(c => c.status === 'решено').length;
     
     // Обновляем элементы
-    const setText = (id, value) => {
-        const el = document.getElementById(id);
-        if (el) el.textContent = value;
-    };
-    
-    setText('totalCount', total);
-    setText('pendingCount', pending);
-    setText('inProgressCount', inProgress);
-    setText('resolvedCount', resolved);
+    updateElement('totalCount', total);
+    updateElement('pendingCount', pending);
+    updateElement('inProgressCount', inProgress);
+    updateElement('progressCount', inProgress);
+    updateElement('resolvedCount', resolved);
     
     // Прогресс бар
     const percent = total > 0 ? Math.round((resolved / total) * 100) : 0;
@@ -238,72 +209,204 @@ function updateStatsFinal(complaints) {
     }
 }
 
-// Показать все маркеры
-function showAllMarkers() {
-    if (window.complaintMarkers && window.complaintMarkers.length > 0) {
-        const group = L.featureGroup(window.complaintMarkers);
-        map.fitBounds(group.getBounds().pad(0.1));
-        showToast('Показаны все жалобы', 'info');
+function updateElement(id, value) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = value;
+}
+
+/**
+ * Определение местоположения пользователя
+ */
+function locateUserSilent() {
+    if (!navigator.geolocation) {
+        console.warn('⚠️ Геолокация не поддерживается');
+        return;
+    }
+    
+    navigator.geolocation.getCurrentPosition(
+        position => {
+            userLocation = {
+                lat: position.coords.latitude,
+                lng: position.coords.longitude
+            };
+            
+            console.log('📍 Местоположение определено:', userLocation);
+            
+            // Центрируем карту
+            map.setView([userLocation.lat, userLocation.lng], 13);
+            
+            // Добавляем маркер
+            if (userMarker) map.removeLayer(userMarker);
+            
+            const userIcon = L.divIcon({
+                className: 'user-marker',
+                html: `<div style="
+                    width: 16px;
+                    height: 16px;
+                    background: #4f46e5;
+                    border: 3px solid white;
+                    border-radius: 50%;
+                    box-shadow: 0 0 10px rgba(79, 70, 229, 0.5);
+                "></div>`,
+                iconSize: [16, 16],
+                iconAnchor: [8, 8]
+            });
+            
+            userMarker = L.marker([userLocation.lat, userLocation.lng], { icon: userIcon })
+                .addTo(map)
+                .bindPopup('<strong>📍 Вы здесь</strong>');
+        },
+        error => {
+            console.warn('⚠️ Ошибка геолокации:', error.message);
+        },
+        {
+            enableHighAccuracy: true,
+            timeout: 10000,
+            maximumAge: 60000
+        }
+    );
+}
+
+/**
+ * Центрирование на пользователе
+ */
+function centerOnUser() {
+    if (userLocation && map) {
+        map.setView([userLocation.lat, userLocation.lng], 15);
+        if (userMarker) userMarker.openPopup();
+        showToast('Карта центрирована на вас', 'info');
+    } else {
+        locateUserSilent();
     }
 }
 
-// Сброс фильтров
-function resetFilters() {
-    // Сбрасываем UI фильтров
-    document.querySelectorAll('.filter-status').forEach(btn => {
-        btn.classList.remove('active');
+/**
+ * Показать все маркеры
+ */
+function showAllMarkers() {
+    if (markers.length === 0) {
+        showToast('Нет жалоб для отображения', 'info');
+        return;
+    }
+    
+    const group = L.featureGroup(markers);
+    map.fitBounds(group.getBounds().pad(0.1));
+    showToast('Показаны все жалобы', 'info');
+}
+
+/**
+ * Сброс фильтров
+ */
+function resetAllFilters() {
+    activeStatuses = ['принято', 'в работе', 'решено'];
+    activeCategory = '';
+    
+    // Сбрасываем UI
+    document.querySelectorAll('.filter-status, .status-btn').forEach(btn => {
+        btn.classList.add('active');
     });
     
-    document.getElementById('categoryFilter').value = '';
-    document.getElementById('searchInput').value = '';
+    const categoryFilter = document.getElementById('categoryFilter');
+    if (categoryFilter) categoryFilter.value = '';
     
-    // Перезагружаем жалобы
-    loadComplaintsFinal();
+    displayComplaintsFinal();
     showToast('Фильтры сброшены', 'info');
 }
 
-// Вспомогательные функции
+/**
+ * Показать ошибку карты
+ */
 function showMapError(message) {
     const mapElement = document.getElementById('map');
     if (mapElement) {
-        mapElement.classList.add('error');
-        mapElement.innerHTML = `<div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; color: #dc3545;">
-            <h4>❌ ${message}</h4>
-            <button onclick="initMapFinal()" class="btn btn-primary mt-3">Повторить попытку</button>
-        </div>`;
+        mapElement.innerHTML = `
+            <div style="
+                position: absolute;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                text-align: center;
+                color: #ef4444;
+            ">
+                <h4>❌ ${escapeHtml(message)}</h4>
+                <button onclick="initMapFinal()" class="btn btn-primary" style="margin-top: 10px;">
+                    Повторить
+                </button>
+            </div>
+        `;
     }
 }
 
+/**
+ * Показать уведомление
+ */
 function showToast(message, type = 'info') {
-    if (typeof window.showToast === 'function') {
-        window.showToast(message, type);
-    } else {
-        console.log(`${type}: ${message}`);
-        // Простой fallback
-        const toast = document.createElement('div');
-        toast.className = `alert alert-${type} alert-dismissible fade show position-fixed top-0 end-0 m-3`;
-        toast.style.zIndex = '9999';
-        toast.innerHTML = `${message} <button type="button" class="btn-close" data-bs-dismiss="alert"></button>`;
-        document.body.appendChild(toast);
-        
-        setTimeout(() => toast.remove(), 3000);
-    }
+    // Удаляем старые тосты
+    document.querySelectorAll('.map-toast').forEach(t => t.remove());
+    
+    const colors = {
+        'info': '#4f46e5',
+        'success': '#10b981',
+        'warning': '#f59e0b',
+        'error': '#ef4444'
+    };
+    
+    const toast = document.createElement('div');
+    toast.className = 'map-toast';
+    toast.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        padding: 12px 20px;
+        background: ${colors[type] || colors.info};
+        color: white;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 500;
+        z-index: 10000;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        animation: mapToastIn 0.3s ease;
+    `;
+    toast.textContent = message;
+    
+    document.body.appendChild(toast);
+    
+    setTimeout(() => {
+        toast.style.animation = 'mapToastOut 0.3s ease';
+        setTimeout(() => toast.remove(), 300);
+    }, 3000);
 }
+
+/**
+ * Экранирование HTML
+ */
+function escapeHtml(text) {
+    if (!text) return '';
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+// Добавляем стили для анимаций
+const mapStyle = document.createElement('style');
+mapStyle.textContent = `
+    @keyframes mapToastIn {
+        from { transform: translateX(100%); opacity: 0; }
+        to { transform: translateX(0); opacity: 1; }
+    }
+    @keyframes mapToastOut {
+        from { transform: translateX(0); opacity: 1; }
+        to { transform: translateX(100%); opacity: 0; }
+    }
+`;
+document.head.appendChild(mapStyle);
 
 // Инициализация при загрузке
-document.addEventListener('DOMContentLoaded', function() {
-    // Добавляем класс загрузки
-    const mapElement = document.getElementById('map');
-    if (mapElement) {
-        mapElement.classList.add('loading');
-    }
-    
-    // Запускаем инициализацию с небольшой задержкой
-    setTimeout(initMapFinal, 100);
-});
+document.addEventListener('DOMContentLoaded', initMapFinal);
 
-// Глобальные функции
+// Экспорт глобальных функций
 window.initMapFinal = initMapFinal;
 window.centerOnUser = centerOnUser;
 window.showAllMarkers = showAllMarkers;
-window.resetFilters = resetFilters;
+window.resetAllFilters = resetAllFilters;
+window.locateUser = centerOnUser;

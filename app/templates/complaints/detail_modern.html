@@ -1,0 +1,503 @@
+{% extends "base_modern.html" %}
+
+{% block title %}{{ complaint.title }} — Жалобы жителей{% endblock %}
+
+{% block extra_css %}
+<!-- Leaflet CSS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+.rating-bar-container {
+    background: #1e1e24;
+    border-radius: 1rem;
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+}
+
+.rating-bar-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.75rem;
+}
+
+.rating-bar {
+    display: flex;
+    height: 24px;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #ef4444;
+    margin-bottom: 0.5rem;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.2);
+}
+
+.rating-bar-likes {
+    background: linear-gradient(90deg, #10b981, #34d399);
+    transition: width 0.5s ease;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    padding-left: 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: white;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+}
+
+.rating-bar-dislikes {
+    background: linear-gradient(90deg, #f87171, #ef4444);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: white;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+}
+
+.rating-legend {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+}
+
+.rating-buttons {
+    display: flex;
+    gap: 0.75rem;
+    margin-top: 1rem;
+}
+
+.rating-btn {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem;
+    border-radius: 0.75rem;
+    font-weight: 600;
+    font-size: 0.9375rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: 2px solid transparent;
+}
+
+.rating-btn.like-btn {
+    background: rgba(16, 185, 129, 0.1);
+    color: #10b981;
+    border-color: rgba(16, 185, 129, 0.3);
+}
+
+.rating-btn.like-btn:hover {
+    background: rgba(16, 185, 129, 0.2);
+}
+
+.rating-btn.like-btn.active {
+    background: #10b981;
+    color: white;
+}
+
+.rating-btn.dislike-btn {
+    background: rgba(239, 68, 68, 0.1);
+    color: #ef4444;
+    border-color: rgba(239, 68, 68, 0.3);
+}
+
+.rating-btn.dislike-btn:hover {
+    background: rgba(239, 68, 68, 0.2);
+}
+
+.rating-btn.dislike-btn.active {
+    background: #ef4444;
+    color: white;
+}
+
+.rating-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.importance-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    border-radius: 2rem;
+    font-weight: 600;
+    font-size: 0.875rem;
+}
+
+.importance-critical {
+    background: rgba(239, 68, 68, 0.15);
+    color: #f87171;
+    border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.importance-urgent {
+    background: rgba(245, 158, 11, 0.15);
+    color: #fbbf24;
+    border: 1px solid rgba(245, 158, 11, 0.3);
+}
+
+.importance-important {
+    background: rgba(249, 115, 22, 0.15);
+    color: #fb923c;
+    border: 1px solid rgba(249, 115, 22, 0.3);
+}
+
+.importance-normal {
+    background: rgba(99, 102, 241, 0.15);
+    color: #818cf8;
+    border: 1px solid rgba(99, 102, 241, 0.3);
+}
+
+.importance-low {
+    background: rgba(113, 113, 122, 0.15);
+    color: #a1a1aa;
+    border: 1px solid rgba(113, 113, 122, 0.3);
+}
+
+#detail-map {
+    height: 300px;
+    border-radius: 0 0 1rem 1rem;
+    background: #1a1a2e;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Breadcrumb -->
+<nav style="margin-bottom: 1.5rem;">
+    <a href="{{ url_for('complaints.complaint_list') }}" style="color: #71717a;">← К списку жалоб</a>
+</nav>
+
+<div style="display: grid; grid-template-columns: 1fr 350px; gap: 1.5rem;">
+    <!-- Main Content -->
+    <div>
+        <!-- Header -->
+        <div class="card" style="margin-bottom: 1.25rem;">
+            <div class="card-body">
+                <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem;">
+                    <div>
+                        <!-- Importance Badge -->
+                        {% if complaint.importance %}
+                        <div class="importance-badge importance-{{ complaint.importance.css_class }}" style="margin-bottom: 0.75rem;">
+                            <span>{{ complaint.importance.icon }}</span>
+                            <span>{{ complaint.importance.level }}</span>
+                        </div>
+                        {% endif %}
+                        <h1 style="font-size: 1.75rem; margin: 0;">{{ complaint.title }}</h1>
+                    </div>
+                    {% if complaint.status == 'решено' %}
+                    <span class="badge badge-success" style="font-size: 1rem; padding: 0.5rem 1rem;">✓ Решено</span>
+                    {% elif complaint.status == 'в работе' %}
+                    <span class="badge badge-warning" style="font-size: 1rem; padding: 0.5rem 1rem;">⏳ В работе</span>
+                    {% else %}
+                    <span class="badge badge-danger" style="font-size: 1rem; padding: 0.5rem 1rem;">📋 Принято</span>
+                    {% endif %}
+                </div>
+                
+                <div style="display: flex; flex-wrap: wrap; gap: 0.75rem; color: #71717a; font-size: 0.9375rem;">
+                    <span>📅 {{ complaint.created_at.strftime('%d.%m.%Y в %H:%M') }}</span>
+                    {% if complaint.category %}
+                    <span>🏷️ {{ complaint.category }}</span>
+                    {% endif %}
+                    <span>👤 {{ complaint.author.username }}</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Rating Section -->
+        <div class="rating-bar-container">
+            <div class="rating-bar-header">
+                <span style="font-weight: 600; color: #f4f4f5;">📊 Рейтинг жалобы</span>
+                <span style="font-size: 0.875rem; color: #a1a1aa;">
+                    Рейтинг: <strong style="color: #f4f4f5;">{{ complaint.likes_count - complaint.dislikes_count }}</strong>
+                    (из {{ complaint.likes_count + complaint.dislikes_count }} голосов)
+                </span>
+            </div>
+            
+            {% set total_votes = complaint.likes_count + complaint.dislikes_count %}
+            {% set likes_percent = (complaint.likes_count / total_votes * 100)|round|int if total_votes > 0 else 50 %}
+            {% set dislikes_percent = 100 - likes_percent %}
+            
+            <div class="rating-bar">
+                <div class="rating-bar-likes" style="width: {{ likes_percent }}%;">
+                    {% if likes_percent > 15 %}{{ complaint.likes_count }}{% endif %}
+                </div>
+                <div class="rating-bar-dislikes" style="width: {{ dislikes_percent }}%;">
+                    {% if dislikes_percent > 15 %}{{ complaint.dislikes_count }}{% endif %}
+                </div>
+            </div>
+            
+            <div class="rating-legend">
+                <span style="color: #10b981;">
+                    👍 Поддерживают: {{ complaint.likes_count }} ({{ likes_percent }}%)
+                </span>
+                <span style="color: #ef4444;">
+                    👎 Не поддерживают: {{ complaint.dislikes_count }} ({{ dislikes_percent }}%)
+                </span>
+            </div>
+            
+            {% if current_user.is_authenticated %}
+            <div class="rating-buttons">
+                <button class="rating-btn like-btn" data-complaint-id="{{ complaint.id }}" onclick="handleLike({{ complaint.id }})">
+                    👍 Поддержать
+                </button>
+                <button class="rating-btn dislike-btn" data-complaint-id="{{ complaint.id }}" onclick="handleDislike({{ complaint.id }})">
+                    👎 Не поддерживать
+                </button>
+            </div>
+            {% else %}
+            <div style="margin-top: 1rem; padding: 0.75rem; background: rgba(99, 102, 241, 0.1); border-radius: 0.75rem; text-align: center;">
+                <span style="color: #818cf8; font-size: 0.875rem;">
+                    🔐 <a href="{{ url_for('auth.login') }}" style="color: #818cf8; text-decoration: underline;">Войдите</a>, чтобы проголосовать
+                </span>
+            </div>
+            {% endif %}
+        </div>
+        
+        <!-- Image -->
+        {% if complaint.image_path %}
+        <div class="card" style="margin-bottom: 1.25rem;">
+            <img src="{{ url_for('complaints.serve_upload', filename=complaint.image_path) }}" 
+                 alt="{{ complaint.title }}"
+                 style="width: 100%; border-radius: 1rem;">
+        </div>
+        {% endif %}
+        
+        <!-- Description -->
+        <div class="card" style="margin-bottom: 1.25rem;">
+            <div class="card-header">
+                <h3 class="card-header-title">📝 Описание</h3>
+            </div>
+            <div class="card-body">
+                <p style="white-space: pre-wrap; line-height: 1.7; color: #a1a1aa;">{{ complaint.description }}</p>
+            </div>
+        </div>
+        
+        <!-- Location -->
+        {% if complaint.latitude and complaint.longitude %}
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-header-title">📍 Местоположение</h3>
+            </div>
+            <div class="card-body" style="padding: 0;">
+                <div id="detail-map"></div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    
+    <!-- Sidebar -->
+    <div>
+        <!-- Status Card -->
+        <div class="card" style="margin-bottom: 1.25rem;">
+            <div class="card-header">
+                <h4 class="card-header-title">📊 Статус</h4>
+            </div>
+            <div class="card-body">
+                <div style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; background: #1e1e24; border-radius: 0.75rem;">
+                    <span style="font-size: 1.5rem;">
+                        {% if complaint.status == 'решено' %}✅{% elif complaint.status == 'в работе' %}⏳{% else %}📋{% endif %}
+                    </span>
+                    <div>
+                        <div style="font-weight: 600; color: #f4f4f5;">{{ complaint.status }}</div>
+                        <div style="font-size: 0.8125rem; color: #71717a;">
+                            {% if complaint.status == 'решено' %}
+                            Проблема устранена
+                            {% elif complaint.status == 'в работе' %}
+                            Служба приступила к работе
+                            {% else %}
+                            Жалоба получена
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                
+                {% if current_user.is_authenticated and current_user.is_admin() %}
+                <hr style="margin: 1rem 0; border: none; border-top: 1px solid #27272a;">
+                <form method="POST" action="{{ url_for('admin.update_complaint_status', id=complaint.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="form-group" style="margin-bottom: 0.75rem;">
+                        <label class="form-label">Изменить статус:</label>
+                        <select name="status" class="form-select">
+                            <option value="принято" {% if complaint.status == 'принято' %}selected{% endif %}>Принято</option>
+                            <option value="в работе" {% if complaint.status == 'в работе' %}selected{% endif %}>В работе</option>
+                            <option value="решено" {% if complaint.status == 'решено' %}selected{% endif %}>Решено</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Сохранить</button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Author Card -->
+        <div class="card" style="margin-bottom: 1.25rem;">
+            <div class="card-header">
+                <h4 class="card-header-title">👤 Автор</h4>
+            </div>
+            <div class="card-body">
+                <div style="display: flex; align-items: center; gap: 0.75rem;">
+                    <div style="width: 48px; height: 48px; background: rgba(99, 102, 241, 0.15); border-radius: 9999px; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; font-weight: 700; color: #818cf8;">
+                        {{ complaint.author.username[0]|upper }}
+                    </div>
+                    <div>
+                        <div style="font-weight: 600; color: #f4f4f5;">{{ complaint.author.username }}</div>
+                        <div style="font-size: 0.8125rem; color: #71717a;">
+                            {% if complaint.author.role == 'admin' %}Администратор{% else %}Житель{% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Actions -->
+        {% if current_user.is_authenticated and (current_user.id == complaint.author_id or current_user.is_admin()) %}
+        <div class="card">
+            <div class="card-header">
+                <h4 class="card-header-title">⚙️ Действия</h4>
+            </div>
+            <div class="card-body">
+                <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+                    <a href="{{ url_for('complaints.edit_complaint', id=complaint.id) }}" class="btn btn-outline w-100">
+                        ✏️ Редактировать
+                    </a>
+                    <form method="POST" action="{{ url_for('complaints.delete_complaint', id=complaint.id) }}" 
+                          onsubmit="return confirm('Удалить жалобу?');">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-danger w-100">🗑️ Удалить</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if complaint.latitude and complaint.longitude %}
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Инициализация карты
+    const map = L.map('detail-map').setView([{{ complaint.latitude }}, {{ complaint.longitude }}], 15);
+    
+    // Добавляем OpenStreetMap тайлы
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap',
+        maxZoom: 19
+    }).addTo(map);
+    
+    // Цвет по статусу
+    const statusColors = {
+        'принято': '#ef4444',
+        'в работе': '#f59e0b',
+        'решено': '#10b981'
+    };
+    const color = statusColors['{{ complaint.status }}'] || '#6366f1';
+    
+    // Создаём маркер
+    const marker = L.circleMarker([{{ complaint.latitude }}, {{ complaint.longitude }}], {
+        radius: 12,
+        fillColor: color,
+        color: '#fff',
+        weight: 3,
+        fillOpacity: 0.9
+    }).addTo(map);
+    
+    marker.bindPopup('<strong>{{ complaint.title }}</strong>');
+});
+</script>
+{% endif %}
+
+<!-- Rating System -->
+<script>
+// Проверяем, голосовал ли пользователь
+document.addEventListener('DOMContentLoaded', async function() {
+    const complaintId = {{ complaint.id }};
+    
+    {% if current_user.is_authenticated %}
+    try {
+        // Проверяем лайк
+        const likeResponse = await fetch(`/complaints/${complaintId}/user-liked`);
+        const likeData = await likeResponse.json();
+        
+        // Проверяем дизлайк
+        const dislikeResponse = await fetch(`/complaints/${complaintId}/user-disliked`);
+        const dislikeData = await dislikeResponse.json();
+        
+        const likeBtn = document.querySelector('.like-btn');
+        const dislikeBtn = document.querySelector('.dislike-btn');
+        
+        if (likeData.liked) {
+            likeBtn.classList.add('active');
+            likeBtn.innerHTML = '👍 Поддержано';
+        }
+        
+        if (dislikeData.disliked) {
+            dislikeBtn.classList.add('active');
+            dislikeBtn.innerHTML = '👎 Не поддержано';
+        }
+    } catch (error) {
+        console.error('Ошибка проверки статуса:', error);
+    }
+    {% endif %}
+});
+
+async function handleLike(complaintId) {
+    const btn = document.querySelector('.like-btn');
+    btn.disabled = true;
+    
+    try {
+        const response = await fetch(`/complaints/${complaintId}/like`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('[name="csrf-token"]')?.content || 
+                               document.querySelector('meta[name="csrf-token"]')?.content || ''
+            }
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            location.reload();
+        }
+    } catch (error) {
+        console.error('Ошибка:', error);
+    } finally {
+        btn.disabled = false;
+    }
+}
+
+async function handleDislike(complaintId) {
+    const btn = document.querySelector('.dislike-btn');
+    btn.disabled = true;
+    
+    try {
+        const response = await fetch(`/complaints/${complaintId}/dislike`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('[name="csrf-token"]')?.content || 
+                               document.querySelector('meta[name="csrf-token"]')?.content || ''
+            }
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            location.reload();
+        }
+    } catch (error) {
+        console.error('Ошибка:', error);
+    } finally {
+        btn.disabled = false;
+    }
+}
+</script>
+{% endblock %}

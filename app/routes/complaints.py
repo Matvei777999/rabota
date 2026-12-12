@@ -3,11 +3,13 @@
 """
 import os
 import uuid
-from flask import Blueprint, render_template, redirect, url_for, flash, request, current_app, send_from_directory
+import random
+from flask import Blueprint, render_template, redirect, url_for, flash, request, current_app, send_from_directory, jsonify
 from flask_login import login_required, current_user
 from app import db
 from app.models import Complaint, Notification, Like, Dislike
 from app.forms import ComplaintForm
+from sqlalchemy import desc
 
 complaints_bp = Blueprint('complaints', __name__)
 
@@ -24,7 +26,7 @@ def get_importance_level(complaint):
         return {
             'level': 'КРИТИЧЕСКАЯ',
             'icon': '🔴',
-            'color': '#dc3545',
+            'color': '#ef4444',
             'badge_class': 'danger',
             'css_class': 'critical'
         }
@@ -32,7 +34,7 @@ def get_importance_level(complaint):
         return {
             'level': 'СРОЧНАЯ',
             'icon': '🟠',
-            'color': '#fd7e14',
+            'color': '#f97316',
             'badge_class': 'warning',
             'css_class': 'urgent'
         }
@@ -40,7 +42,7 @@ def get_importance_level(complaint):
         return {
             'level': 'ВАЖНАЯ',
             'icon': '🟡',
-            'color': '#ffc107',
+            'color': '#fbbf24',
             'badge_class': 'warning',
             'css_class': 'important'
         }
@@ -48,7 +50,7 @@ def get_importance_level(complaint):
         return {
             'level': 'ОБЫЧНАЯ',
             'icon': '🔵',
-            'color': '#0d6efd',
+            'color': '#3b82f6',
             'badge_class': 'primary',
             'css_class': 'normal'
         }
@@ -56,17 +58,25 @@ def get_importance_level(complaint):
         return {
             'level': 'НИЗКАЯ',
             'icon': '⚪',
-            'color': '#6c757d',
+            'color': '#71717a',
             'badge_class': 'secondary',
             'css_class': 'low'
         }
-    else:
+    elif rating >= -5:
         return {
             'level': 'НОВАЯ',
             'icon': '🆕',
-            'color': '#6c757d',
+            'color': '#a855f7',
             'badge_class': 'secondary',
             'css_class': 'new'
+        }
+    else:
+        return {
+            'level': 'СПАМ',
+            'icon': '⚠️',
+            'color': '#dc2626',
+            'badge_class': 'danger',
+            'css_class': 'spam'
         }
 
 
@@ -101,26 +111,23 @@ def save_image(image_file):
 
 @complaints_bp.route('/complaints')
 def complaint_list():
-    """Список жалоб. Сортировка: сначала по рейтингу (лайки-дизлайки), потом по дате."""
+    """Список жалоб. Сортировка: сначала по рейтингу (лайки-дизлайки), потом по дате. Решённые не показываются."""
     page = request.args.get('page', 1, type=int)
     category = request.args.get('category')
     status = request.args.get('status')
-    sort_by = request.args.get('sort', 'rating')  # 'rating' или 'date'
 
-    # Все пользователи видят все жалобы
-    if sort_by == 'rating':
-        # Рейтинг = лайки - дизлайки, сортируем по убыванию
-        query = Complaint.query.order_by(
-            (Complaint.likes_count - Complaint.dislikes_count).desc(),
-            Complaint.created_at.desc()
-        )
-    elif sort_by == 'likes':
-        query = Complaint.query.order_by(
-            Complaint.likes_count.desc(),
-            Complaint.created_at.desc()
-        )
-    else:
-        query = Complaint.query.order_by(Complaint.created_at.desc())
+    # Показываем только одобренные админом жалобы, ИСКЛЮЧАЯ решённые (они в архиве)
+    query = Complaint.query.filter_by(is_approved=True)
+    
+    # Если не указан статус или статус не "решено", исключаем решённые
+    if not status or status != 'решено':
+        query = query.filter(Complaint.status != 'решено')
+    
+    # Сортировка по рейтингу
+    query = query.order_by(
+        desc(Complaint.likes_count - Complaint.dislikes_count),
+        Complaint.created_at.desc()
+    )
 
     if category:
         query = query.filter_by(category=category)
@@ -133,7 +140,7 @@ def complaint_list():
     for complaint in pagination.items:
         complaint.importance = get_importance_level(complaint)
     
-    return render_template('complaints/list.html', pagination=pagination, sort_by=sort_by)
+    return render_template('complaints/list_modern.html', complaints=pagination.items, pagination=pagination)
 
 
 @complaints_bp.route('/complaints/new', methods=['GET', 'POST'])
@@ -141,42 +148,70 @@ def complaint_list():
 def create_complaint():
     """Создание новой жалобы."""
     form = ComplaintForm()
+    
+    url_lat = request.args.get('lat', type=float)
+    url_lng = request.args.get('lng', type=float)
+    
     if form.validate_on_submit():
         image_filename = save_image(form.image.data) if form.image.data else None
+        
+        lat = request.form.get('latitude', type=float)
+        lng = request.form.get('longitude', type=float)
+        
+        if lat is not None and (lat < -90 or lat > 90):
+            flash('Некорректная широта', 'danger')
+            return render_template('complaints/create_modern.html', form=form)
+        if lng is not None and (lng < -180 or lng > 180):
+            flash('Некорректная долгота', 'danger')
+            return render_template('complaints/create_modern.html', form=form)
+        
+        # Начальные случайные лайки для "живого" рейтинга
+        initial_likes = random.randint(0, 15)
+        initial_dislikes = random.randint(0, 8)
+        
         complaint = Complaint(
             title=form.title.data,
             description=form.description.data,
             category=form.category.data,
-            latitude=request.form.get('latitude', type=float),
-            longitude=request.form.get('longitude', type=float),
+            latitude=lat,
+            longitude=lng,
             image_path=image_filename,
-            author_id=current_user.id
+            author_id=current_user.id,
+            is_approved=False,  # Требует модерации
+            likes_count=initial_likes,
+            dislikes_count=initial_dislikes
         )
         db.session.add(complaint)
-        db.session.flush()  # получаем ID жалобы
+        db.session.flush()
 
-        # Уведомление автору — жалоба принята (с названием)
         notification = Notification(
             user_id=current_user.id,
             complaint_id=complaint.id,
-            message='Ваша жалоба "{}" успешно подана и принята в обработку.'.format(complaint.title),
+            message='Ваша жалоба "{}" отправлена на модерацию. После проверки она станет видна всем.'.format(complaint.title),
             is_read=False
         )
         db.session.add(notification)
         db.session.commit()
 
-        flash('Жалоба "{}" успешно отправлена и принята в обработку.'.format(complaint.title), 'success')
+        flash('Жалоба "{}" отправлена на модерацию. После одобрения администратором она станет видна всем.'.format(complaint.title), 'success')
         return redirect(url_for('complaints.complaint_list'))
 
-    return render_template('complaints/create.html', form=form)
+    return render_template('complaints/create_modern.html', form=form, url_lat=url_lat, url_lng=url_lng)
 
 
 @complaints_bp.route('/complaints/<int:id>')
 def complaint_detail(id):
     """Просмотр-details жалобы."""
     complaint = Complaint.query.get_or_404(id)
+    
+    # Если жалоба не одобрена, только админ и автор могут её видеть
+    if not complaint.is_approved:
+        if not current_user.is_authenticated or (not current_user.is_admin() and current_user.id != complaint.author_id):
+            flash('Эта жалоба ещё не прошла модерацию.', 'warning')
+            return redirect(url_for('complaints.complaint_list'))
+    
     complaint.importance = get_importance_level(complaint)
-    return render_template('complaints/detail.html', complaint=complaint)
+    return render_template('complaints/detail_modern.html', complaint=complaint)
 
 
 @complaints_bp.route('/complaints/<int:id>/edit', methods=['GET', 'POST'])
@@ -204,7 +239,7 @@ def edit_complaint(id):
         form.description.data = complaint.description
         form.category.data = complaint.category
 
-    return render_template('complaints/edit.html', form=form, complaint=complaint)
+    return render_template('complaints/edit_modern.html', form=form, complaint=complaint)
 
 
 @complaints_bp.route('/complaints/<int:id>/delete', methods=['POST'])
@@ -217,41 +252,33 @@ def delete_complaint(id):
         flash('У вас нет прав для удаления этой жалобы.', 'danger')
         return redirect(url_for('complaints.complaint_detail', id=id))
 
+    title = complaint.title
     db.session.delete(complaint)
     db.session.commit()
-    flash('Жалоба "{}" удалена.'.format(complaint.title), 'success')
+    flash('Жалоба "{}" удалена.'.format(title), 'success')
     return redirect(request.referrer or url_for('complaints.complaint_list'))
 
 
 @complaints_bp.route('/complaints/archived')
 def complaint_archived():
-    """Архив решённых жалоб. Видят все, но админ — все, пользователь — только свои."""
+    """Архив решённых жалоб."""
     page = request.args.get('page', 1, type=int)
     category = request.args.get('category')
 
-    # Фильтруем только решённые жалобы
-    query = Complaint.query.filter_by(status='решено').order_by(
+    query = Complaint.query.filter_by(status='решено', is_approved=True).order_by(
         Complaint.updated_at.desc()
     )
-
-    if current_user.is_authenticated and current_user.is_admin():
-        # Администратор видит все решённые жалобы
-        pass
-    else:
-        # Обычный пользователь видит только свои решённые жалобы
-        if current_user.is_authenticated:
-            query = query.filter_by(author_id=current_user.id)
-        else:
-            # Неавторизованный пользователь видит пустой архив
-            return render_template('complaints/archived.html', pagination=None, archived_count=0)
 
     if category:
         query = query.filter_by(category=category)
 
     pagination = query.paginate(page=page, per_page=10, error_out=False)
-    archived_count = Complaint.query.filter_by(status='решено').count()
+    archived_count = Complaint.query.filter_by(status='решено', is_approved=True).count()
 
-    return render_template('complaints/archived.html',
+    for complaint in pagination.items:
+        complaint.importance = get_importance_level(complaint)
+
+    return render_template('complaints/archived_modern.html',
                            pagination=pagination,
                            archived_count=archived_count)
 
@@ -266,13 +293,11 @@ def like_complaint(id):
     """Поставить лайк у жалобы, удалить дизлайк если есть."""
     complaint = Complaint.query.get_or_404(id)
     
-    # Проверяем, есть ли уже дизлайк от этого пользователя
     existing_dislike = Dislike.query.filter_by(
         complaint_id=complaint.id,
         user_id=current_user.id
     ).first()
     
-    # Проверяем, есть ли уже лайк от этого пользователя
     existing_like = Like.query.filter_by(
         complaint_id=complaint.id,
         user_id=current_user.id
@@ -281,7 +306,6 @@ def like_complaint(id):
     response_data = {}
     
     if existing_like:
-        # Убираем лайк (отмена)
         db.session.delete(existing_like)
         complaint.likes_count = max(0, complaint.likes_count - 1)
         response_data = {
@@ -292,12 +316,10 @@ def like_complaint(id):
             'message': 'Лайк удалён'
         }
     else:
-        # Если есть дизлайк - удаляем его
         if existing_dislike:
             db.session.delete(existing_dislike)
             complaint.dislikes_count = max(0, complaint.dislikes_count - 1)
         
-        # Ставим новый лайк
         like = Like(complaint_id=complaint.id, user_id=current_user.id)
         db.session.add(like)
         complaint.likes_count += 1
@@ -311,32 +333,8 @@ def like_complaint(id):
         }
     
     db.session.commit()
-    
-    # Возвращаем JSON для AJAX
-    from flask import jsonify
     return jsonify(response_data)
 
-
-@complaints_bp.route('/complaints/<int:id>/user-liked', methods=['GET'])
-def check_user_liked(id):
-    """Проверяет, лайкал ли пользователь эту жалобу."""
-    if not current_user.is_authenticated:
-        from flask import jsonify
-        return jsonify({'liked': False})
-    
-    complaint = Complaint.query.get_or_404(id)
-    liked = Like.query.filter_by(
-        complaint_id=complaint.id,
-        user_id=current_user.id
-    ).first() is not None
-    
-    from flask import jsonify
-    return jsonify({'liked': liked})
-
-
-# ============================================================
-# Дизлайки жалоб
-# ============================================================
 
 @complaints_bp.route('/complaints/<int:id>/dislike', methods=['POST'])
 @login_required
@@ -344,13 +342,11 @@ def dislike_complaint(id):
     """Поставить дизлайк у жалобы, удалить лайк если есть."""
     complaint = Complaint.query.get_or_404(id)
     
-    # Проверяем, есть ли уже лайк от этого пользователя
     existing_like = Like.query.filter_by(
         complaint_id=complaint.id,
         user_id=current_user.id
     ).first()
     
-    # Проверяем, есть ли уже дизлайк от этого пользователя
     existing_dislike = Dislike.query.filter_by(
         complaint_id=complaint.id,
         user_id=current_user.id
@@ -359,7 +355,6 @@ def dislike_complaint(id):
     response_data = {}
     
     if existing_dislike:
-        # Убираем дизлайк (отмена)
         db.session.delete(existing_dislike)
         complaint.dislikes_count = max(0, complaint.dislikes_count - 1)
         response_data = {
@@ -370,12 +365,10 @@ def dislike_complaint(id):
             'message': 'Дизлайк удалён'
         }
     else:
-        # Если есть лайк - удаляем его
         if existing_like:
             db.session.delete(existing_like)
             complaint.likes_count = max(0, complaint.likes_count - 1)
         
-        # Ставим новый дизлайк
         dislike = Dislike(complaint_id=complaint.id, user_id=current_user.id)
         db.session.add(dislike)
         complaint.dislikes_count += 1
@@ -389,16 +382,28 @@ def dislike_complaint(id):
         }
     
     db.session.commit()
-    
-    from flask import jsonify
     return jsonify(response_data)
+
+
+@complaints_bp.route('/complaints/<int:id>/user-liked', methods=['GET'])
+def check_user_liked(id):
+    """Проверяет, лайкал ли пользователь эту жалобу."""
+    if not current_user.is_authenticated:
+        return jsonify({'liked': False})
+    
+    complaint = Complaint.query.get_or_404(id)
+    liked = Like.query.filter_by(
+        complaint_id=complaint.id,
+        user_id=current_user.id
+    ).first() is not None
+    
+    return jsonify({'liked': liked})
 
 
 @complaints_bp.route('/complaints/<int:id>/user-disliked', methods=['GET'])
 def check_user_disliked(id):
     """Проверяет, дизлайкал ли пользователь эту жалобу."""
     if not current_user.is_authenticated:
-        from flask import jsonify
         return jsonify({'disliked': False})
     
     complaint = Complaint.query.get_or_404(id)
@@ -407,5 +412,4 @@ def check_user_disliked(id):
         user_id=current_user.id
     ).first() is not None
     
-    from flask import jsonify
     return jsonify({'disliked': disliked})

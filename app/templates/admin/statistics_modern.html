@@ -1,0 +1,93 @@
+{% extends "base_modern.html" %}
+
+{% block title %}Статистика — Админ-панель{% endblock %}
+
+{% block content %}
+<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-6); flex-wrap: wrap; gap: var(--space-4);">
+    <div>
+        <h1 style="margin-bottom: var(--space-1);">📊 Статистика</h1>
+        <p style="color: var(--gray-500); margin: 0;">Аналитика по жалобам</p>
+    </div>
+    <a href="{{ url_for('admin.admin_dashboard') }}" class="btn btn-outline">← Назад</a>
+</div>
+
+<!-- Status Stats -->
+<div class="card" style="margin-bottom: var(--space-6);">
+    <div class="card-header">
+        <h3 class="card-header-title">📈 По статусам</h3>
+    </div>
+    <div class="card-body">
+        <div style="display: flex; flex-wrap: wrap; gap: var(--space-4);">
+            {% for stat in status_stats %}
+            <div style="flex: 1; min-width: 150px; padding: var(--space-4); background: var(--gray-50); border-radius: var(--radius-lg); text-align: center;">
+                <div style="font-size: 2rem; font-weight: 800; color: {% if stat.status == 'решено' %}var(--success){% elif stat.status == 'в работе' %}var(--warning){% else %}var(--danger){% endif %};">
+                    {{ stat.count }}
+                </div>
+                <div style="color: var(--gray-500); text-transform: capitalize;">{{ stat.status }}</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Category Stats -->
+<div class="card" style="margin-bottom: var(--space-6);">
+    <div class="card-header">
+        <h3 class="card-header-title">🏷️ По категориям</h3>
+    </div>
+    <div class="card-body">
+        <div style="display: flex; flex-direction: column; gap: var(--space-3);">
+            {% for stat in category_stats %}
+            <div style="display: flex; align-items: center; gap: var(--space-4);">
+                <div style="min-width: 120px; font-weight: 500;">{{ stat.category }}</div>
+                <div style="flex: 1; height: 24px; background: var(--gray-100); border-radius: var(--radius-full); overflow: hidden; position: relative;">
+                    <div style="height: 100%; width: {{ (stat.total / (category_stats|sum(attribute='total') or 1) * 100)|round|int }}%; background: var(--primary-500); border-radius: var(--radius-full);"></div>
+                    <span style="position: absolute; right: var(--space-3); top: 50%; transform: translateY(-50%); font-size: 0.75rem; font-weight: 600; color: var(--gray-700);">
+                        {{ stat.total }}
+                    </span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Hot Spots -->
+<div class="card" style="margin-bottom: var(--space-6);">
+    <div class="card-header">
+        <h3 class="card-header-title">🔥 Горячие точки</h3>
+    </div>
+    <div class="card-body">
+        <div style="display: flex; flex-wrap: wrap; gap: var(--space-3);">
+            {% for category, count in hot_spots %}
+            <div style="display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-4); background: {% if count > 5 %}var(--danger-light){% else %}var(--warning-light){% endif %}; border-radius: var(--radius-full);">
+                <span style="font-weight: 600;">{{ category }}</span>
+                <span class="badge {% if count > 5 %}badge-danger{% else %}badge-warning{% endif %}">{{ count }}</span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Top Authors -->
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-header-title">👥 Топ авторы</h3>
+    </div>
+    <div class="card-body">
+        <div style="display: flex; flex-direction: column; gap: var(--space-3);">
+            {% for username, count in top_authors %}
+            <div style="display: flex; align-items: center; justify-content: space-between; padding: var(--space-3); background: var(--gray-50); border-radius: var(--radius-lg);">
+                <div style="display: flex; align-items: center; gap: var(--space-3);">
+                    <div style="width: 36px; height: 36px; background: var(--primary-100); border-radius: var(--radius-full); display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--primary-700);">
+                        {{ username[0]|upper }}
+                    </div>
+                    <span style="font-weight: 500;">{{ username }}</span>
+                </div>
+                <span class="badge badge-primary">{{ count }} жалоб</span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

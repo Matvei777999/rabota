@@ -1,0 +1,78 @@
+{% extends "base_modern.html" %}
+
+{% block title %}Уведомления — Жалобы жителей{% endblock %}
+
+{% block content %}
+<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
+    <div>
+        <h1 style="margin-bottom: 0.25rem;">🔔 Уведомления</h1>
+        <p style="color: #71717a; margin: 0;">История обновлений по вашим жалобам</p>
+    </div>
+    {% if notifications.items %}
+    <form method="POST" action="{{ url_for('main.mark_all_notifications_read') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+        <button type="submit" class="btn btn-outline">✓ Прочитать все</button>
+    </form>
+    {% endif %}
+</div>
+
+{% if notifications.items %}
+<div style="display: flex; flex-direction: column; gap: 0.75rem;">
+    {% for notif in notifications.items %}
+    <div class="card" style="border-left: 4px solid {% if not notif.is_read %}#6366f1{% else %}#52525b{% endif %};">
+        <div class="card-body" style="display: flex; align-items: flex-start; gap: 1rem;">
+            <div style="font-size: 1.5rem;">
+                {% if not notif.is_read %}🔔{% else %}📭{% endif %}
+            </div>
+            <div style="flex: 1;">
+                <p style="margin: 0 0 0.5rem; {% if not notif.is_read %}font-weight: 600;{% endif %} color: #f4f4f5;">
+                    {{ notif.message }}
+                </p>
+                <div style="display: flex; align-items: center; gap: 0.75rem; font-size: 0.875rem; color: #71717a;">
+                    <span>📅 {{ notif.created_at.strftime('%d.%m.%Y в %H:%M') }}</span>
+                    {% if notif.complaint %}
+                    <a href="{{ url_for('complaints.complaint_detail', id=notif.complaint.id) }}" class="btn btn-sm btn-outline">
+                        Перейти к жалобе →
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+            {% if not notif.is_read %}
+            <form method="POST" action="{{ url_for('main.mark_notification_read', id=notif.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <button type="submit" class="btn btn-sm btn-primary">Прочитано</button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+{% if notifications.pages > 1 %}
+<div style="display: flex; justify-content: center; gap: 0.5rem; margin-top: 1.5rem;">
+    {% if notifications.has_prev %}
+    <a href="{{ url_for('main.notifications', page=notifications.prev_num) }}" 
+       class="btn btn-outline">← Назад</a>
+    {% endif %}
+    
+    <span style="padding: 0.75rem 1rem; color: #71717a;">
+        Страница {{ notifications.page }} из {{ notifications.pages }}
+    </span>
+    
+    {% if notifications.has_next %}
+    <a href="{{ url_for('main.notifications', page=notifications.next_num) }}" 
+       class="btn btn-outline">Вперёд →</a>
+    {% endif %}
+</div>
+{% endif %}
+
+{% else %}
+<div class="alert alert-info" style="text-align: center; padding: 2rem;">
+    <span style="font-size: 3rem; display: block; margin-bottom: 1rem;">📭</span>
+    <h3>Нет уведомлений</h3>
+    <p style="color: #71717a; margin-top: 0.5rem;">
+        Здесь будут отображаться обновления по вашим жалобам
+    </p>
+</div>
+{% endif %}
+{% endblock %}

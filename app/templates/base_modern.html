@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="description" content="Платформа для подачи жалоб жителями города">
+    <meta name="theme-color" content="#0f0f13">
+    
+    <title>{% block title %}Жалобы жителей{% endblock %}</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='favicon.ico') }}">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Dark Theme CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dark-theme.css') }}">
+    
+    <style>
+        .csrf-token { display: none; }
+        
+        .importance-marker {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+        
+        .importance-critical { background: #ef4444; box-shadow: 0 0 8px #ef4444; }
+        .importance-urgent { background: #f59e0b; box-shadow: 0 0 8px #f59e0b; }
+        .importance-important { background: #f97316; box-shadow: 0 0 8px #f97316; }
+        .importance-normal { background: #6366f1; box-shadow: 0 0 8px #6366f1; }
+        .importance-low { background: #71717a; }
+        
+        .location-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: #1e1e24;
+            border: 1px solid #27272a;
+            border-radius: 0.75rem;
+            color: #a1a1aa;
+            font-size: 0.875rem;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        
+        .location-btn:hover {
+            background: #2a2a32;
+            color: #f4f4f5;
+            border-color: #6366f1;
+        }
+        
+        .quick-action-btn {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.5rem 0.75rem;
+            background: #1e1e24;
+            border: 1px solid #27272a;
+            border-radius: 9999px;
+            color: #a1a1aa;
+            font-size: 0.8125rem;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.15s ease;
+        }
+        
+        .quick-action-btn:hover {
+            background: #2a2a32;
+            color: #f4f4f5;
+            border-color: #6366f1;
+        }
+    </style>
+    
+    <!-- Snow effect CSS -->
+    <style>
+        /* Snowflakes */
+        .snowflake {
+            position: fixed;
+            color: #fff;
+            pointer-events: none;
+            z-index: 99999;
+            text-shadow: 0 0 2px rgba(200,220,255,0.6);
+            animation: snowfall linear forwards;
+        }
+        @keyframes snowfall {
+            0% { transform: translateY(0) translateX(0) rotate(0deg); opacity: 0; }
+            10% { opacity: 0.9; }
+            90% { opacity: 0.7; }
+            100% { transform: translateY(var(--end-y)) translateX(var(--drift)) rotate(720deg); opacity: 0; }
+        }
+        
+        /* Snow on frames - аккуратный */
+        .frame-snow {
+            position: absolute;
+            height: 4px;
+            background: linear-gradient(to bottom, rgba(255,255,255,0.9), rgba(255,255,255,0.5), transparent);
+            pointer-events: none;
+            z-index: 10;
+            border-radius: 2px;
+            animation: snowMelt 10s ease-out forwards;
+        }
+        @keyframes snowMelt {
+            0% { opacity: 1; height: 4px; }
+            70% { opacity: 0.6; height: 3px; }
+            100% { opacity: 0; height: 0; }
+        }
+        
+        /* Christmas decorations */
+        .christmas-lights {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 35px;
+            z-index: 99998;
+            pointer-events: none;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding: 0 20px;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.3), transparent);
+        }
+        .light-wire {
+            position: absolute;
+            top: 8px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: #2a5a2a;
+        }
+        .light-bulb {
+            width: 10px;
+            height: 14px;
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            animation: glow 1.5s ease-in-out infinite;
+            box-shadow: 0 0 8px currentColor, 0 0 15px currentColor;
+            position: relative;
+            z-index: 1;
+        }
+        .light-bulb::before {
+            content: '';
+            position: absolute;
+            top: -3px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 4px;
+            height: 4px;
+            background: #3a3a3a;
+            border-radius: 2px;
+        }
+        .light-bulb:nth-child(7n+1) { color: #ff3333; animation-delay: 0s; }
+        .light-bulb:nth-child(7n+2) { color: #33ff33; animation-delay: 0.2s; }
+        .light-bulb:nth-child(7n+3) { color: #3333ff; animation-delay: 0.4s; }
+        .light-bulb:nth-child(7n+4) { color: #ffff33; animation-delay: 0.6s; }
+        .light-bulb:nth-child(7n+5) { color: #ff33ff; animation-delay: 0.8s; }
+        .light-bulb:nth-child(7n+6) { color: #33ffff; animation-delay: 1s; }
+        .light-bulb:nth-child(7n) { color: #ff9933; animation-delay: 1.2s; }
+        
+        @keyframes glow {
+            0%, 100% { opacity: 0.5; transform: scale(0.85); }
+            50% { opacity: 1; transform: scale(1); }
+        }
+        
+        /* Snowflakes decoration */
+        .corner-decoration {
+            position: fixed;
+            font-size: 40px;
+            z-index: 99996;
+            pointer-events: none;
+            animation: floatSway 4s ease-in-out infinite;
+        }
+        @keyframes floatSway {
+            0%, 100% { transform: rotate(-5deg) translateY(0); }
+            50% { transform: rotate(5deg) translateY(-5px); }
+        }
+        
+        /* Garland */
+        .garland {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 30px;
+            z-index: 99997;
+            pointer-events: none;
+            background: linear-gradient(to top, rgba(0,50,0,0.3), transparent);
+        }
+        .garland::before {
+            content: '🎄 🎄 🎄 🎄 🎄 🎄 🎄 🎄 🎄 🎄';
+            position: absolute;
+            bottom: 5px;
+            left: 0;
+            right: 0;
+            text-align: center;
+            letter-spacing: 20px;
+            font-size: 20px;
+            animation: twinkle 2s ease-in-out infinite;
+        }
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.6; }
+            50% { opacity: 1; }
+        }
+        
+        /* Stars */
+        .stars-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            pointer-events: none;
+            z-index: 99995;
+            overflow: hidden;
+        }
+        .star {
+            position: absolute;
+            color: #fff;
+            animation: starTwinkle 3s ease-in-out infinite;
+        }
+        @keyframes starTwinkle {
+            0%, 100% { opacity: 0.3; transform: scale(0.8); }
+            50% { opacity: 1; transform: scale(1.2); }
+        }
+    </style>
+    
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- Christmas Lights -->
+    <div class="christmas-lights">
+        <div class="light-wire"></div>
+        <div class="light-bulb"></div>
+        <div class="light-bulb"></div>
+        <div class="light-bulb"></div>
+        <div class="light-bulb"></div>
+        <div class="light-bulb"></div>
+        <div class="light-bulb"></div>
+        <div class="light-bulb"></div>
+        <div class="light-bulb"></div>
+        <div class="light-bulb"></div>
+        <div class="light-bulb"></div>
+        <div class="light-bulb"></div>
+        <div class="light-bulb"></div>
+        <div class="light-bulb"></div>
+        <div class="light-bulb"></div>
+        <div class="light-bulb"></div>
+        <div class="light-bulb"></div>
+        <div class="light-bulb"></div>
+        <div class="light-bulb"></div>
+        <div class="light-bulb"></div>
+        <div class="light-bulb"></div>
+        <div class="light-bulb"></div>
+        <div class="light-bulb"></div>
+        <div class="light-bulb"></div>
+        <div class="light-bulb"></div>
+    </div>
+    
+    <!-- Corner decorations -->
+    <div class="corner-decoration" style="top: 50px; left: 15px;">❄️</div>
+    <div class="corner-decoration" style="top: 50px; right: 15px; animation-delay: 1s;">⛄</div>
+    <div class="corner-decoration" style="bottom: 50px; left: 15px; animation-delay: 2s;">🎅</div>
+    <div class="corner-decoration" style="bottom: 50px; right: 15px; animation-delay: 1.5s;">🎁</div>
+    
+    <!-- Stars -->
+    <div class="stars-container" id="stars-container"></div>
+    
+    <!-- Garland -->
+    <div class="garland"></div>
+    <!-- CSRF Token -->
+    <span class="csrf-token">{{ csrf_token() }}</span>
+    
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="container">
+            <div class="navbar-inner">
+                <!-- Brand -->
+                <a class="navbar-brand" href="{{ url_for('main.index') }}">
+                    <div class="navbar-brand-icon">🏘</div>
+                    <div class="navbar-brand-text">
+                        <span class="navbar-brand-title">Жалобы жителей</span>
+                        <span class="navbar-brand-subtitle">Городской сервис</span>
+                    </div>
+                </a>
+                
+                <!-- Mobile Toggle -->
+                <button class="navbar-toggle" type="button" onclick="toggleMenu()">
+                    <span class="navbar-toggle-icon"></span>
+                </button>
+                
+                <!-- Navigation -->
+                <div class="navbar-collapse" id="navbar-menu">
+                    <ul class="navbar-nav">
+                        <li>
+                            <a class="nav-link {% if request.endpoint == 'main.index' %}active{% endif %}" 
+                               href="{{ url_for('main.index') }}">
+                                <span class="nav-link-icon">🏠</span>
+                                Главная
+                            </a>
+                        </li>
+                        <li>
+                            <a class="nav-link {% if request.endpoint == 'main.map_page' %}active{% endif %}" 
+                               href="{{ url_for('main.map_page') }}">
+                                <span class="nav-link-icon">🗺️</span>
+                                Карта
+                            </a>
+                        </li>
+                        <li>
+                            <a class="nav-link {% if request.endpoint == 'complaints.complaint_list' %}active{% endif %}" 
+                               href="{{ url_for('complaints.complaint_list') }}">
+                                <span class="nav-link-icon">📋</span>
+                                Жалобы
+                            </a>
+                        </li>
+                        <li>
+                            <a class="nav-link {% if request.endpoint == 'complaints.complaint_archived' %}active{% endif %}" 
+                               href="{{ url_for('complaints.complaint_archived') }}">
+                                <span class="nav-link-icon">📦</span>
+                                Архив
+                            </a>
+                        </li>
+                        {% if current_user.is_authenticated and current_user.is_admin() %}
+                        <li>
+                            <a class="nav-link {% if request.endpoint and request.endpoint.startswith('admin') %}active{% endif %}" 
+                               href="{{ url_for('admin.admin_dashboard') }}">
+                                <span class="nav-link-icon">🔐</span>
+                                Админ
+                            </a>
+                        </li>
+                        {% endif %}
+                    </ul>
+                    
+                    <!-- User Menu -->
+                    <ul class="navbar-nav" style="margin-left: auto;">
+                        {% if current_user.is_authenticated %}
+                        <li class="dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" onclick="toggleDropdown(event)">
+                                <span class="nav-link-icon">👤</span>
+                                {{ current_user.username }}
+                            </a>
+                            <ul class="dropdown-menu" id="user-dropdown">
+                                <li><a class="dropdown-item" href="{{ url_for('main.account') }}">
+                                    <span>⚙️</span> Профиль
+                                </a></li>
+                                <li><a class="dropdown-item" href="{{ url_for('main.notifications') }}">
+                                    <span>🔔</span> Уведомления
+                                    {% set unread = current_user.notifications | selectattr('is_read', 'equalto', false) | list | length %}
+                                    {% if unread > 0 %}
+                                    <span class="badge badge-danger">{{ unread }}</span>
+                                    {% endif %}
+                                </a></li>
+                                <li><div class="dropdown-divider"></div></li>
+                                <li><a class="dropdown-item" href="{{ url_for('auth.logout') }}" style="color: #f87171;">
+                                    <span>🚪</span> Выход
+                                </a></li>
+                            </ul>
+                        </li>
+                        {% else %}
+                        <li>
+                            <a class="btn btn-primary btn-sm" href="{{ url_for('auth.login') }}">
+                                Войти
+                            </a>
+                        </li>
+                        <li>
+                            <a class="btn btn-accent btn-sm" href="{{ url_for('auth.register') }}">
+                                Регистрация
+                            </a>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </nav>
+    
+    <!-- Flash Messages -->
+    <div class="container" style="margin-top: 1rem;">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                <div class="alert alert-{{ category }} animate-fadeIn">
+                    <span class="alert-icon">
+                        {% if category == 'success' %}✅{% elif category == 'danger' %}❌{% elif category == 'warning' %}⚠️{% else %}ℹ️{% endif %}
+                    </span>
+                    <div class="alert-content">
+                        <strong>{{ message }}</strong>
+                    </div>
+                </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+    
+    <!-- Main Content -->
+    <main class="container" style="padding: 1.5rem 1rem; flex: 1;">
+        {% block content %}{% endblock %}
+    </main>
+    
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-grid">
+                <div>
+                    <div class="footer-brand">
+                        <div class="footer-brand-icon">🏘</div>
+                        <span class="footer-brand-title">Жалобы жителей</span>
+                    </div>
+                    <p style="color: #71717a; font-size: 0.9375rem; line-height: 1.6;">
+                        Современная платформа для обратной связи между жителями и городскими службами.
+                    </p>
+                </div>
+                <div>
+                    <h4 class="footer-title">Навигация</h4>
+                    <ul class="footer-links">
+                        <li><a href="{{ url_for('main.index') }}">Главная</a></li>
+                        <li><a href="{{ url_for('main.map_page') }}">Карта</a></li>
+                        <li><a href="{{ url_for('complaints.complaint_list') }}">Жалобы</a></li>
+                        <li><a href="{{ url_for('complaints.complaint_archived') }}">Архив</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="footer-title">Аккаунт</h4>
+                    <ul class="footer-links">
+                        {% if current_user.is_authenticated %}
+                        <li><a href="{{ url_for('main.account') }}">Профиль</a></li>
+                        <li><a href="{{ url_for('main.notifications') }}">Уведомления</a></li>
+                        <li><a href="{{ url_for('auth.logout') }}">Выход</a></li>
+                        {% else %}
+                        <li><a href="{{ url_for('auth.login') }}">Войти</a></li>
+                        <li><a href="{{ url_for('auth.register') }}">Регистрация</a></li>
+                        {% endif %}
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>© 2025 Жалобы жителей. Все права защищены.</p>
+            </div>
+        </div>
+    </footer>
+    
+    <!-- Scripts -->
+    <script>
+        // Mobile menu toggle
+        function toggleMenu() {
+            const menu = document.getElementById('navbar-menu');
+            menu.classList.toggle('show');
+        }
+        
+        // Dropdown toggle
+        function toggleDropdown(e) {
+            e.preventDefault();
+            const dropdown = document.getElementById('user-dropdown');
+            dropdown.classList.toggle('show');
+        }
+        
+        // Close dropdown when clicking outside
+        document.addEventListener('click', function(e) {
+            const dropdown = document.getElementById('user-dropdown');
+            if (dropdown && !e.target.closest('.dropdown')) {
+                dropdown.classList.remove('show');
+            }
+        });
+        
+        // CSRF for AJAX
+        const csrfToken = document.querySelector('.csrf-token')?.textContent;
+    </script>
+    
+    {% block extra_js %}{% endblock %}
+    
+    <!-- Snow effect -->
+    <script>
+        (function() {
+            var snowflakes = ['❄', '❅', '❆', '·', '•'];
+            
+            // Create stars
+            var starsContainer = document.getElementById('stars-container');
+            for (var i = 0; i < 30; i++) {
+                var star = document.createElement('div');
+                star.className = 'star';
+                star.textContent = '✦';
+                star.style.left = Math.random() * 100 + '%';
+                star.style.top = Math.random() * 100 + '%';
+                star.style.fontSize = (Math.random() * 8 + 4) + 'px';
+                star.style.animationDelay = Math.random() * 3 + 's';
+                starsContainer.appendChild(star);
+            }
+            
+            // Add snow to card frames аккуратно
+            function addSnowToFrames() {
+                var cards = document.querySelectorAll('.card, .btn-accent, .btn-primary');
+                cards.forEach(function(card) {
+                    if (Math.random() > 0.85) {
+                        var rect = card.getBoundingClientRect();
+                        if (rect.top > 30 && rect.bottom < window.innerHeight - 30 && rect.width > 50) {
+                            var snow = document.createElement('div');
+                            snow.className = 'frame-snow';
+                            var snowWidth = Math.random() * 40 + 30;
+                            snow.style.width = snowWidth + 'px';
+                            snow.style.left = (rect.left + Math.random() * (rect.width - snowWidth)) + 'px';
+                            snow.style.top = rect.top + 'px';
+                            document.body.appendChild(snow);
+                            
+                            setTimeout(function() { snow.remove(); }, 10000);
+                        }
+                    }
+                });
+            }
+            
+            // Create falling snow
+            function createSnow() {
+                var snow = document.createElement('div');
+                snow.className = 'snowflake';
+                snow.textContent = snowflakes[Math.floor(Math.random() * snowflakes.length)];
+                
+                var startX = Math.random() * window.innerWidth;
+                var size = Math.random() * 6 + 5;
+                var duration = Math.random() * 5 + 4;
+                var drift = (Math.random() - 0.5) * 100;
+                var endY = window.innerHeight + 50;
+                
+                snow.style.left = startX + 'px';
+                snow.style.top = '-15px';
+                snow.style.fontSize = size + 'px';
+                snow.style.setProperty('--end-y', endY + 'px');
+                snow.style.setProperty('--drift', drift + 'px');
+                snow.style.animationDuration = duration + 's';
+                snow.style.color = 'rgba(255,255,255,' + (Math.random() * 0.3 + 0.6) + ')';
+                
+                document.body.appendChild(snow);
+                
+                setTimeout(function() { snow.remove(); }, duration * 1000);
+            }
+            
+            setInterval(createSnow, 120);
+            setInterval(addSnowToFrames, 3000);
+            setTimeout(addSnowToFrames, 500);
+        })();
+    </script>
+</body>
+</html>

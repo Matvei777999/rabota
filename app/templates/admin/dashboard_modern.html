@@ -1,0 +1,160 @@
+{% extends "base_modern.html" %}
+
+{% block title %}Админ-панель — Жалобы жителей{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 1.5rem;">
+    <h1 style="margin-bottom: 0.25rem;">🔐 Панель администратора</h1>
+    <p style="color: #71717a; margin: 0;">Модерация жалоб и управление системой</p>
+</div>
+
+<!-- Moderation Alert -->
+{% if pending_moderation > 0 %}
+<div class="alert alert-warning" style="margin-bottom: 1.5rem; display: flex; align-items: center; justify-content: space-between;">
+    <div style="display: flex; align-items: center; gap: 0.75rem;">
+        <span style="font-size: 1.5rem;">⏳</span>
+        <div>
+            <strong>Требуется модерация!</strong>
+            <p style="margin: 0; font-size: 0.875rem;">{{ pending_moderation }} жалоб ожидают проверки</p>
+        </div>
+    </div>
+    <a href="{{ url_for('admin.admin_complaints', approved='0') }}" class="btn btn-warning">Проверить →</a>
+</div>
+{% endif %}
+
+<!-- Stats -->
+<div class="stats-grid" style="margin-bottom: 1.5rem;">
+    <div class="stat-card primary">
+        <div class="stat-value">{{ total }}</div>
+        <div class="stat-label">Опубликованных</div>
+    </div>
+    <div class="stat-card danger">
+        <div class="stat-value">{{ pending_moderation }}</div>
+        <div class="stat-label">На модерации</div>
+    </div>
+    <div class="stat-card warning">
+        <div class="stat-value">{{ pending }}</div>
+        <div class="stat-label">Ожидают работы</div>
+    </div>
+    <div class="stat-card success">
+        <div class="stat-value">{{ resolved }}</div>
+        <div class="stat-label">Решено</div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
+    <a href="{{ url_for('admin.admin_complaints') }}" class="card" style="padding: 1.25rem; display: flex; align-items: center; gap: 1rem; text-decoration: none;">
+        <div style="width: 56px; height: 56px; background: rgba(99, 102, 241, 0.15); border-radius: 0.75rem; display: flex; align-items: center; justify-content: center; font-size: 1.5rem;">📋</div>
+        <div>
+            <h4 style="margin: 0; color: #f4f4f5;">Управление жалобами</h4>
+            <p style="margin: 0; font-size: 0.875rem; color: #71717a;">Модерация и статусы</p>
+        </div>
+    </a>
+    <a href="{{ url_for('admin.statistics') }}" class="card" style="padding: 1.25rem; display: flex; align-items: center; gap: 1rem; text-decoration: none;">
+        <div style="width: 56px; height: 56px; background: rgba(249, 115, 22, 0.15); border-radius: 0.75rem; display: flex; align-items: center; justify-content: center; font-size: 1.5rem;">📊</div>
+        <div>
+            <h4 style="margin: 0; color: #f4f4f5;">Статистика</h4>
+            <p style="margin: 0; font-size: 0.875rem; color: #71717a;">Аналитика и графики</p>
+        </div>
+    </a>
+    <a href="{{ url_for('admin.admin_users') }}" class="card" style="padding: 1.25rem; display: flex; align-items: center; gap: 1rem; text-decoration: none;">
+        <div style="width: 56px; height: 56px; background: rgba(16, 185, 129, 0.15); border-radius: 0.75rem; display: flex; align-items: center; justify-content: center; font-size: 1.5rem;">👥</div>
+        <div>
+            <h4 style="margin: 0; color: #f4f4f5;">Пользователи</h4>
+            <p style="margin: 0; font-size: 0.875rem; color: #71717a;">Управление аккаунтами</p>
+        </div>
+    </a>
+</div>
+
+<!-- Hot Categories -->
+{% if hot_categories %}
+<div class="card" style="margin-bottom: 1.5rem;">
+    <div class="card-header">
+        <h3 class="card-header-title">🔥 Горячие категории</h3>
+    </div>
+    <div class="card-body">
+        <div style="display: flex; flex-wrap: wrap; gap: 0.75rem;">
+            {% for category, count in hot_categories %}
+            <div style="display: flex; align-items: center; gap: 0.5rem; padding: 0.75rem 1rem; background: rgba(239, 68, 68, 0.15); border-radius: 9999px;">
+                <span style="font-weight: 600; color: #f87171;">{{ category }}</span>
+                <span class="badge badge-danger">{{ count }}</span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Recent Complaints -->
+<div class="card">
+    <div class="card-header" style="display: flex; align-items: center; justify-content: space-between;">
+        <h3 class="card-header-title" style="margin: 0;">📋 Последние жалобы</h3>
+        <a href="{{ url_for('admin.admin_complaints') }}" class="btn btn-sm btn-outline">Смотреть все →</a>
+    </div>
+    <div class="card-body" style="padding: 0;">
+        {% if recent %}
+        <div style="overflow-x: auto;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Заголовок</th>
+                        <th>Категория</th>
+                        <th>Модерация</th>
+                        <th>Статус</th>
+                        <th>Рейтинг</th>
+                        <th>Дата</th>
+                        <th style="text-align: right;">Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for complaint in recent %}
+                    <tr {% if not complaint.is_approved %}style="background: rgba(245, 158, 11, 0.05);"{% endif %}>
+                        <td>
+                            <a href="{{ url_for('complaints.complaint_detail', id=complaint.id) }}" style="color: #f4f4f5; font-weight: 500;">
+                                {{ complaint.title[:40] }}{% if complaint.title|length > 40 %}...{% endif %}
+                            </a>
+                        </td>
+                        <td style="color: #a1a1aa;">{{ complaint.category }}</td>
+                        <td>
+                            {% if complaint.is_approved %}
+                            <span class="badge badge-success">✅</span>
+                            {% else %}
+                            <span class="badge badge-warning">⏳</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if complaint.status == 'решено' %}
+                            <span class="badge badge-success">Решено</span>
+                            {% elif complaint.status == 'в работе' %}
+                            <span class="badge badge-warning">В работе</span>
+                            {% else %}
+                            <span class="badge badge-danger">Принято</span>
+                            {% endif %}
+                        </td>
+                        <td style="color: #a1a1aa; font-size: 0.8125rem;">
+                            {{ complaint.likes_count - complaint.dislikes_count }}
+                        </td>
+                        <td style="font-size: 0.875rem;">{{ complaint.created_at.strftime('%d.%m.%Y') }}</td>
+                        <td style="text-align: right;">
+                            {% if not complaint.is_approved %}
+                            <form method="POST" action="{{ url_for('admin.approve_complaint', id=complaint.id) }}" style="display: inline;">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                                <button type="submit" class="btn btn-sm btn-success">✅</button>
+                            </form>
+                            {% endif %}
+                            <a href="{{ url_for('complaints.complaint_detail', id=complaint.id) }}" class="btn btn-sm btn-outline">Открыть</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div style="text-align: center; padding: 2rem; color: #71717a;">
+            Нет жалоб для отображения
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

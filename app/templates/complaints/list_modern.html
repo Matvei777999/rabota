@@ -1,0 +1,234 @@
+{% extends "base_modern.html" %}
+
+{% block title %}Список жалоб — Жалобы жителей{% endblock %}
+
+{% block content %}
+<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
+    <div>
+        <h1 style="margin-bottom: 0.25rem;">📋 Список жалоб</h1>
+        <p style="color: #71717a; margin: 0;">Сортировка по рейтингу важности</p>
+    </div>
+    {% if current_user.is_authenticated %}
+    <a href="{{ url_for('complaints.create_complaint') }}" class="btn btn-accent">
+        ✍️ Подать жалобу
+    </a>
+    {% endif %}
+</div>
+
+<!-- Legend -->
+<div class="card" style="margin-bottom: 1.5rem; background: linear-gradient(145deg, #1e1e24 0%, #16161a 100%);">
+    <div class="card-body" style="padding: 0.75rem 1rem;">
+        <div style="display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap; font-size: 0.8125rem;">
+            <span style="color: #71717a; font-weight: 600;">Уровень важности:</span>
+            <span style="display: flex; align-items: center; gap: 0.25rem;">
+                <span style="width: 10px; height: 10px; background: #ef4444; border-radius: 50%;"></span>
+                <span style="color: #f87171;">КРИТИЧЕСКАЯ (30+)</span>
+            </span>
+            <span style="display: flex; align-items: center; gap: 0.25rem;">
+                <span style="width: 10px; height: 10px; background: #f97316; border-radius: 50%;"></span>
+                <span style="color: #fb923c;">СРОЧНАЯ (20+)</span>
+            </span>
+            <span style="display: flex; align-items: center; gap: 0.25rem;">
+                <span style="width: 10px; height: 10px; background: #fbbf24; border-radius: 50%;"></span>
+                <span style="color: #fbbf24;">ВАЖНАЯ (10+)</span>
+            </span>
+            <span style="display: flex; align-items: center; gap: 0.25rem;">
+                <span style="width: 10px; height: 10px; background: #3b82f6; border-radius: 50%;"></span>
+                <span style="color: #60a5fa;">ОБЫЧНАЯ (5+)</span>
+            </span>
+            <span style="display: flex; align-items: center; gap: 0.25rem;">
+                <span style="width: 10px; height: 10px; background: #a855f7; border-radius: 50%;"></span>
+                <span style="color: #c084fc;">НОВАЯ</span>
+            </span>
+        </div>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="card" style="margin-bottom: 1.5rem;">
+    <div class="card-body">
+        <form method="GET" style="display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end;">
+            <div class="form-group" style="margin-bottom: 0; flex: 1; min-width: 200px;">
+                <label class="form-label">Категория</label>
+                <select name="category" class="form-select">
+                    <option value="">Все категории</option>
+                    <option value="мусор" {% if request.args.get('category') == 'мусор' %}selected{% endif %}>🗑️ Мусор и отходы</option>
+                    <option value="дороги" {% if request.args.get('category') == 'дороги' %}selected{% endif %}>🛣️ Дороги и тротуары</option>
+                    <option value="освещение" {% if request.args.get('category') == 'освещение' %}selected{% endif %}>💡 Освещение</option>
+                    <option value="реклама" {% if request.args.get('category') == 'реклама' %}selected{% endif %}>📢 Реклама</option>
+                    <option value="подъезды" {% if request.args.get('category') == 'подъезды' %}selected{% endif %}>🚪 Подъезды</option>
+                    <option value="торговля" {% if request.args.get('category') == 'торговля' %}selected{% endif %}>🏪 Торговля</option>
+                    <option value="животные" {% if request.args.get('category') == 'животные' %}selected{% endif %}>🐾 Животные</option>
+                    <option value="парки" {% if request.args.get('category') == 'парки' %}selected{% endif %}>🌳 Парки и скверы</option>
+                    <option value="вода" {% if request.args.get('category') == 'вода' %}selected{% endif %}>💧 Водоснабжение</option>
+                    <option value="отопление" {% if request.args.get('category') == 'отопление' %}selected{% endif %}>🔥 Отопление</option>
+                    <option value="электричество" {% if request.args.get('category') == 'электричество' %}selected{% endif %}>⚡ Электричество</option>
+                    <option value="шум" {% if request.args.get('category') == 'шум' %}selected{% endif %}>🔊 Шум</option>
+                    <option value="транспорт" {% if request.args.get('category') == 'транспорт' %}selected{% endif %}>🚌 Транспорт</option>
+                    <option value="строительство" {% if request.args.get('category') == 'строительство' %}selected{% endif %}>🏗️ Строительство</option>
+                    <option value="другое" {% if request.args.get('category') == 'другое' %}selected{% endif %}>📋 Другое</option>
+                </select>
+            </div>
+            <div class="form-group" style="margin-bottom: 0; flex: 1; min-width: 200px;">
+                <label class="form-label">Статус</label>
+                <select name="status" class="form-select">
+                    <option value="">Все статусы</option>
+                    <option value="принято" {% if request.args.get('status') == 'принято' %}selected{% endif %}>Принято</option>
+                    <option value="в работе" {% if request.args.get('status') == 'в работе' %}selected{% endif %}>В работе</option>
+                    <option value="решено" {% if request.args.get('status') == 'решено' %}selected{% endif %}>Решено</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary">🔍 Фильтр</button>
+            <a href="{{ url_for('complaints.complaint_list') }}" class="btn btn-ghost">Сбросить</a>
+        </form>
+    </div>
+</div>
+
+{% if complaints is defined and complaints|length > 0 %}
+<div class="complaints-grid">
+    {% for complaint in complaints %}
+    {% set rating = complaint.likes_count - complaint.dislikes_count %}
+    {% set total_votes = complaint.likes_count + complaint.dislikes_count %}
+    {% set likes_percent = (complaint.likes_count / total_votes * 100)|round|int if total_votes > 0 else 50 %}
+    
+    <div class="complaint-card importance-{{ complaint.importance.css_class if complaint.importance else 'normal' }}" data-complaint-id="{{ complaint.id }}">
+        {% if complaint.image_path %}
+        <img src="{{ url_for('complaints.serve_upload', filename=complaint.image_path) }}" 
+             alt="{{ complaint.title }}" 
+             class="complaint-image">
+        {% endif %}
+        <div class="complaint-content">
+            <h5 class="complaint-title">
+                {% if complaint.importance %}
+                <span style="margin-right: 0.25rem;" title="{{ complaint.importance.level }}">{{ complaint.importance.icon }}</span>
+                {% endif %}
+                <a href="{{ url_for('complaints.complaint_detail', id=complaint.id) }}">
+                    {{ complaint.title }}
+                </a>
+            </h5>
+            <p class="complaint-description">
+                {{ complaint.description[:120] }}{% if complaint.description|length > 120 %}...{% endif %}
+            </p>
+            
+            <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem;">
+                {% if complaint.category %}
+                <span class="badge badge-primary">{{ complaint.category }}</span>
+                {% endif %}
+                {% if complaint.status == 'решено' %}
+                <span class="badge badge-success">✓ Решено</span>
+                {% elif complaint.status == 'в работе' %}
+                <span class="badge badge-warning">⏳ В работе</span>
+                {% else %}
+                <span class="badge badge-danger">📋 Принято</span>
+                {% endif %}
+            </div>
+            
+            <!-- Rating Bar -->
+            <div style="margin-bottom: 0.75rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem;">
+                    <span style="font-size: 0.75rem; color: #71717a;">
+                        Рейтинг: <strong style="color: #f4f4f5;">{{ rating }}</strong>
+                    </span>
+                </div>
+                <div style="display: flex; height: 8px; background: #ef4444; border-radius: 4px; overflow: hidden;">
+                    <div style="width: {{ likes_percent }}%; background: linear-gradient(90deg, #10b981, #34d399); transition: width 0.3s;"></div>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 0.6875rem; color: #52525b; margin-top: 2px;">
+                    <span style="color: #10b981;">👍 {{ complaint.likes_count }}</span>
+                    <span style="color: #ef4444;">{{ complaint.dislikes_count }} 👎</span>
+                </div>
+            </div>
+            
+            <!-- Quick Rating Buttons -->
+            {% if current_user.is_authenticated %}
+            <div style="display: flex; gap: 0.5rem; margin-bottom: 0.75rem;">
+                <button class="quick-like-btn" data-complaint-id="{{ complaint.id }}" onclick="quickLike({{ complaint.id }})" style="flex: 1; padding: 6px; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 6px; color: #10b981; cursor: pointer; font-size: 0.75rem; transition: all 0.2s;">
+                    👍
+                </button>
+                <button class="quick-dislike-btn" data-complaint-id="{{ complaint.id }}" onclick="quickDislike({{ complaint.id }})" style="flex: 1; padding: 6px; background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 6px; color: #ef4444; cursor: pointer; font-size: 0.75rem; transition: all 0.2s;">
+                    👎
+                </button>
+            </div>
+            {% endif %}
+            
+            <div class="complaint-meta">
+                <span class="complaint-date">📅 {{ complaint.created_at.strftime('%d.%m.%Y') }}</span>
+                <a href="{{ url_for('complaints.complaint_detail', id=complaint.id) }}" class="btn btn-sm btn-outline">Подробнее →</a>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+{% if pagination is defined and pagination.pages > 1 %}
+<div style="display: flex; justify-content: center; gap: 0.5rem; margin-top: 2rem;">
+    {% if pagination.has_prev %}
+    <a href="{{ url_for('complaints.complaint_list', page=pagination.prev_num, category=request.args.get('category'), status=request.args.get('status')) }}" class="btn btn-outline">← Назад</a>
+    {% endif %}
+    <span style="padding: 0.75rem 1rem; color: #71717a;">Страница {{ pagination.page }} из {{ pagination.pages }}</span>
+    {% if pagination.has_next %}
+    <a href="{{ url_for('complaints.complaint_list', page=pagination.next_num, category=request.args.get('category'), status=request.args.get('status')) }}" class="btn btn-outline">Вперёд →</a>
+    {% endif %}
+</div>
+{% endif %}
+
+{% else %}
+<div class="alert alert-info" style="text-align: center; padding: 2rem;">
+    <span style="font-size: 3rem; display: block; margin-bottom: 1rem;">📭</span>
+    <h3>Жалоб не найдено</h3>
+    <p style="color: #71717a; margin: 0.5rem 0 1rem;">
+        {% if request.args.get('category') or request.args.get('status') %}
+        Попробуйте изменить параметры фильтрации
+        {% else %}
+        Станьте первым, кто сообщит о проблеме!
+        {% endif %}
+    </p>
+    {% if current_user.is_authenticated %}
+    <a href="{{ url_for('complaints.create_complaint') }}" class="btn btn-accent">✍️ Подать жалобу</a>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Quick like/dislike from list
+async function quickLike(complaintId) {
+    try {
+        const response = await fetch(`/complaints/${complaintId}/like`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('[name="csrf-token"]')?.content || 
+                               document.querySelector('meta[name="csrf-token"]')?.content || ''
+            }
+        });
+        const data = await response.json();
+        if (data.success) {
+            location.reload();
+        }
+    } catch (error) {
+        console.error('Error:', error);
+    }
+}
+
+async function quickDislike(complaintId) {
+    try {
+        const response = await fetch(`/complaints/${complaintId}/dislike`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('[name="csrf-token"]')?.content || 
+                               document.querySelector('meta[name="csrf-token"]')?.content || ''
+            }
+        });
+        const data = await response.json();
+        if (data.success) {
+            location.reload();
+        }
+    } catch (error) {
+        console.error('Error:', error);
+    }
+}
+</script>
+{% endblock %}

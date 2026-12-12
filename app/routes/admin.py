@@ -7,9 +7,9 @@ from flask_login import login_required, current_user
 from werkzeug.security import generate_password_hash
 from app import db
 from app.models import Complaint, Notification, User
-from app.forms import AdminComplaintForm, CreateUserForm, CreateDemoAccountForm
+from app.forms import AdminComplaintForm
 from app.utils.decorators import admin_required
-from sqlalchemy import func
+from sqlalchemy import func, desc
 
 admin_bp = Blueprint('admin', __name__)
 
@@ -30,29 +30,35 @@ def create_notification(user_id, complaint_id, message):
 @admin_required
 def admin_dashboard():
     """Панель администратора со сводкой."""
-    total = Complaint.query.count()
-    pending = Complaint.query.filter_by(status='принято').count()
-    in_progress = Complaint.query.filter_by(status='в работе').count()
-    resolved = Complaint.query.filter_by(status='решено').count()
+    # Жалобы на модерации
+    pending_moderation = Complaint.query.filter_by(is_approved=False).count()
+    
+    # Статистика
+    total = Complaint.query.filter_by(is_approved=True).count()
+    pending = Complaint.query.filter_by(status='принято', is_approved=True).count()
+    in_progress = Complaint.query.filter_by(status='в работе', is_approved=True).count()
+    resolved = Complaint.query.filter_by(status='решено', is_approved=True).count()
 
-    # Горячие категории — топ-3 по количеству жалоб
+    # Горячие категории
     hot_categories = db.session.query(
         Complaint.category,
         func.count(Complaint.id).label('count')
     ).filter(
-        Complaint.status != 'решено'
+        Complaint.status != 'решено',
+        Complaint.is_approved == True
     ).group_by(Complaint.category).order_by(
         func.count(Complaint.id).desc()
     ).limit(3).all()
 
-    # Последние 5 жалоб
+    # Последние жалобы
     recent = Complaint.query.order_by(
         Complaint.created_at.desc()
     ).limit(5).all()
 
-    return render_template('admin/dashboard.html',
+    return render_template('admin/dashboard_modern.html',
                            total=total, pending=pending,
                            in_progress=in_progress, resolved=resolved,
+                           pending_moderation=pending_moderation,
                            hot_categories=hot_categories,
                            recent=recent)
 
@@ -65,15 +71,64 @@ def admin_complaints():
     page = request.args.get('page', 1, type=int)
     status = request.args.get('status')
     category = request.args.get('category')
+    approved = request.args.get('approved')
 
     query = Complaint.query.order_by(Complaint.created_at.desc())
+    
     if status:
         query = query.filter_by(status=status)
     if category:
         query = query.filter_by(category=category)
+    if approved == '0':
+        query = query.filter_by(is_approved=False)
+    elif approved == '1':
+        query = query.filter_by(is_approved=True)
 
     pagination = query.paginate(page=page, per_page=15, error_out=False)
-    return render_template('admin/complaints.html', pagination=pagination)
+    return render_template('admin/complaints_modern.html', complaints=pagination.items, pagination=pagination)
+
+
+@admin_bp.route('/admin/complaints/<int:id>/approve', methods=['POST'])
+@login_required
+@admin_required
+def approve_complaint(id):
+    """Одобрить жалобу (модерация)."""
+    complaint = Complaint.query.get_or_404(id)
+    
+    complaint.is_approved = True
+    complaint.updated_at = datetime.utcnow()
+    db.session.flush()
+
+    create_notification(
+        user_id=complaint.author_id,
+        complaint_id=complaint.id,
+        message='Ваша жалоба "{}" одобрена и теперь видна всем пользователям!'.format(complaint.title)
+    )
+    db.session.commit()
+
+    flash('Жалоба "{}" одобрена и опубликована.'.format(complaint.title), 'success')
+    return redirect(url_for('admin.admin_complaints'))
+
+
+@admin_bp.route('/admin/complaints/<int:id>/reject', methods=['POST'])
+@login_required
+@admin_required
+def reject_complaint(id):
+    """Отклонить жалобу (удалить)."""
+    complaint = Complaint.query.get_or_404(id)
+    
+    create_notification(
+        user_id=complaint.author_id,
+        complaint_id=complaint.id,
+        message='Ваша жалоба "{}" отклонена модератором.'.format(complaint.title)
+    )
+    
+    title = complaint.title
+    db.session.delete(complaint)
+    db.session.commit()
+
+    flash('Жалоба "{}" отклонена и удалена.'.format(title), 'warning')
+    return redirect(url_for('admin.admin_complaints'))
 
 
 @admin_bp.route('/admin/complaints/<int:id>/accept', methods=['POST'])
@@ -91,7 +146,6 @@ def accept_complaint(id):
     complaint.updated_at = datetime.utcnow()
     db.session.flush()
 
-    # Уведомление автору
     create_notification(
         user_id=complaint.author_id,
         complaint_id=complaint.id,
@@ -118,7 +172,6 @@ def resolve_complaint(id):
     complaint.updated_at = datetime.utcnow()
     db.session.flush()
 
-    # Уведомление автору
     create_notification(
         user_id=complaint.author_id,
         complaint_id=complaint.id,
@@ -150,7 +203,6 @@ def update_complaint_status(id):
         complaint.updated_at = datetime.utcnow()
         db.session.flush()
 
-        # Уведомление автору с названием жалобы
         status_messages = {
             'принято': 'Жалоба "{}" принята к рассмотрению.'.format(complaint.title),
             'в работе': 'Жалоба "{}" принята в обработку. Работы начаты.'.format(complaint.title),
@@ -170,52 +222,18 @@ def update_complaint_status(id):
     return redirect(url_for('admin.admin_complaints'))
 
 
-@admin_bp.route('/admin/complaints/bulk-action', methods=['POST'])
+@admin_bp.route('/admin/complaints/<int:id>/delete', methods=['POST'])
 @login_required
 @admin_required
-def bulk_action():
-    """Массовое действие над жалобами."""
-    action = request.form.get('action')
-    complaint_ids = request.form.getlist('complaint_ids[]')
-
-    if not complaint_ids or not action:
-        flash('Выберите жалобы и действие.', 'warning')
-        return redirect(url_for('admin.admin_complaints'))
-
-    count = 0
-    for cid in complaint_ids:
-        complaint = Complaint.query.get(cid)
-        if complaint:
-            if action == 'accept':
-                complaint.status = 'в работе'
-            elif action == 'resolve':
-                complaint.status = 'решено'
-            elif action == 'pending':
-                complaint.status = 'принято'
-
-            complaint.updated_at = datetime.utcnow()
-            db.session.flush()
-
-            # Уведомление автору
-            action_messages = {
-                'accept': 'Жалоба "{}" принята в обработку.'.format(complaint.title),
-                'resolve': 'Жалоба "{}" решена! Проблема устранена.'.format(complaint.title),
-                'pending': 'Жалоба "{}" возвращена на рассмотрение.'.format(complaint.title),
-            }
-            create_notification(
-                user_id=complaint.author_id,
-                complaint_id=complaint.id,
-                message=action_messages.get(action, 'Статус жалобы изменён.')
-            )
-            count += 1
-
+def delete_complaint(id):
+    """Удалить жалобу."""
+    complaint = Complaint.query.get_or_404(id)
+    
+    title = complaint.title
+    db.session.delete(complaint)
     db.session.commit()
-    action_labels = {
-        'accept': 'приняты в обработку',
-        'resolve': 'отмечены как решённые',
-        'pending': 'возвращены на рассмотрение',
-    }
-    flash('Жалоб {} — {}'.format(count, action_labels.get(action, '')), 'success')
+    
+    flash('Жалоба "{}" удалена.'.format(title), 'success')
     return redirect(url_for('admin.admin_complaints'))
 
 
@@ -224,12 +242,11 @@ def bulk_action():
 @admin_required
 def statistics():
     """Страница статистики и аналитики."""
-    # Статистика по категориям
     raw_category = db.session.query(
         Complaint.category,
         func.count(Complaint.id).label('total'),
-        func.count(db.case((Complaint.status == 'решено', 1)).label('resolved'))
-    ).group_by(Complaint.category).all()
+        func.count(db.case((Complaint.status == 'решено', 1))).label('resolved')
+    ).filter(Complaint.is_approved == True).group_by(Complaint.category).all()
 
     category_stats = []
     for row in raw_category:
@@ -239,40 +256,37 @@ def statistics():
             'resolved': row[2] or 0
         })
 
-    # Статистика по статусам
     raw_status = db.session.query(
         Complaint.status,
         func.count(Complaint.id).label('count')
-    ).group_by(Complaint.status).all()
+    ).filter(Complaint.is_approved == True).group_by(Complaint.status).all()
 
     status_stats = [{'status': row[0], 'count': row[1]} for row in raw_status]
 
-    # Последние жалобы
-    recent = Complaint.query.order_by(
+    recent = Complaint.query.filter_by(is_approved=True).order_by(
         Complaint.created_at.desc()
     ).limit(10).all()
 
-    # Горячие точки — категории с наибольшим количеством нерешённых жалоб
     hot_spots = db.session.query(
         Complaint.category,
         func.count(Complaint.id).label('count')
     ).filter(
-        Complaint.status != 'решено'
+        Complaint.status != 'решено',
+        Complaint.is_approved == True
     ).group_by(Complaint.category).order_by(
         func.count(Complaint.id).desc()
     ).all()
 
-    # Статистика по авторам — топ жалобщиков
     top_authors = db.session.query(
         User.username,
         func.count(Complaint.id).label('count')
-    ).join(Complaint, User.id == Complaint.author_id).group_by(
-        User.username
-    ).order_by(
+    ).join(Complaint, User.id == Complaint.author_id).filter(
+        Complaint.is_approved == True
+    ).group_by(User.username).order_by(
         func.count(Complaint.id).desc()
     ).limit(5).all()
 
-    return render_template('admin/statistics.html',
+    return render_template('admin/statistics_modern.html',
                            category_stats=category_stats,
                            status_stats=status_stats,
                            recent=recent,
@@ -297,35 +311,7 @@ def admin_users():
         query = query.filter_by(role=role_filter)
 
     pagination = query.paginate(page=page, per_page=15, error_out=False)
-    return render_template('admin/users.html', pagination=pagination)
-
-
-@admin_bp.route('/admin/users/create', methods=['GET', 'POST'])
-@login_required
-@admin_required
-def create_user():
-    """Создание нового пользователя."""
-    form = CreateUserForm()
-    if form.validate_on_submit():
-        if User.query.filter_by(username=form.username.data).first():
-            flash('Такое имя пользователя уже занято.', 'danger')
-            return redirect(url_for('admin.create_user'))
-        if User.query.filter_by(email=form.email.data).first():
-            flash('Этот email уже используется.', 'danger')
-            return redirect(url_for('admin.create_user'))
-
-        user = User(
-            username=form.username.data,
-            email=form.email.data,
-            password_hash=generate_password_hash(form.password.data),
-            role=form.role.data
-        )
-        db.session.add(user)
-        db.session.commit()
-        flash('Пользователь {} создан.'.format(form.username.data), 'success')
-        return redirect(url_for('admin.admin_users'))
-
-    return render_template('admin/create_user.html', form=form)
+    return render_template('admin/users_modern.html', users=pagination.items, pagination=pagination)
 
 
 @admin_bp.route('/admin/users/<int:id>/delete', methods=['POST'])
@@ -344,40 +330,3 @@ def delete_user(id):
     db.session.commit()
     flash('Пользователь {} удалён.'.format(username), 'success')
     return redirect(url_for('admin.admin_users'))
-
-
-# ============================================================
-# Создание демо-аккаунтов
-# ============================================================
-
-@admin_bp.route('/admin/demo/create', methods=['GET', 'POST'])
-@login_required
-@admin_required
-def create_demo_account():
-    """Создание демо-аккаунта для тестирования."""
-    form = CreateDemoAccountForm()
-    if form.validate_on_submit():
-        if User.query.filter_by(username=form.username.data).first():
-            flash('Такое имя пользователя уже занято.', 'danger')
-            return redirect(url_for('admin.create_demo_account'))
-
-        # Генерируем уникальный email
-        email = '{}@demo.local'.format(form.username.data.lower())
-        counter = 1
-        while User.query.filter_by(email=email).first():
-            email = '{}{}@demo.local'.format(form.username.data.lower(), counter)
-            counter += 1
-
-        demo_user = User(
-            username=form.username.data,
-            email=email,
-            password_hash=generate_password_hash(form.password.data),
-            role=form.role.data
-        )
-        db.session.add(demo_user)
-        db.session.commit()
-        flash('✅ Демо-аккаунт "{}" создан! (Email: {}, Роль: {})'.format(
-            form.username.data, email, form.role.data), 'success')
-        return redirect(url_for('admin.create_demo_account'))
-
-    return render_template('admin/create_demo.html', form=form)

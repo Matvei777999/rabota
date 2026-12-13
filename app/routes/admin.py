@@ -5,7 +5,7 @@ from datetime import datetime
 from flask import Blueprint, render_template, redirect, url_for, flash, request
 from flask_login import login_required, current_user
 from werkzeug.security import generate_password_hash
-from app import db
+from app import db, csrf
 from app.models import Complaint, Notification, User
 from app.forms import AdminComplaintForm
 from app.utils.decorators import admin_required
@@ -312,6 +312,41 @@ def admin_users():
 
     pagination = query.paginate(page=page, per_page=15, error_out=False)
     return render_template('admin/users_modern.html', users=pagination.items, pagination=pagination)
+
+
+@admin_bp.route('/admin/users/create', methods=['GET', 'POST'])
+@login_required
+@admin_required
+def create_user():
+    """Создание нового пользователя."""
+    from werkzeug.security import generate_password_hash
+    
+    form = CreateUserForm()
+    
+    if form.validate_on_submit():
+        try:
+            existing_user = User.query.filter_by(email=form.email.data).first()
+            if existing_user:
+                flash('Пользователь с таким email уже существует.', 'danger')
+                return render_template('admin/create_user_modern.html', form=form)
+            
+            user = User(
+                username=form.username.data,
+                email=form.email.data,
+                password_hash=generate_password_hash(form.password.data),
+                role=form.role.data
+            )
+            db.session.add(user)
+            db.session.commit()
+            
+            flash(f'Пользователь "{user.username}" успешно создан.', 'success')
+            return redirect(url_for('admin.admin_users'))
+        except Exception as e:
+            db.session.rollback()
+            flash(f'Ошибка при создании пользователя: {str(e)}', 'danger')
+            return render_template('admin/create_user_modern.html', form=form)
+    
+    return render_template('admin/create_user_modern.html', form=form)
 
 
 @admin_bp.route('/admin/users/<int:id>/delete', methods=['POST'])

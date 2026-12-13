@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Жалобы жителей - Главная</title>
+    
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        
+        body {
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .container {
+            max-width: 800px;
+            width: 100%;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            padding: 30px;
+            text-align: center;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.5rem;
+        }
+        
+        .subtitle {
+            color: #666;
+            font-size: 1.2rem;
+            margin-bottom: 30px;
+        }
+        
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+        
+        .card {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 25px;
+            text-decoration: none;
+            color: #333;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            border-color: #667eea;
+        }
+        
+        .card-icon {
+            font-size: 3rem;
+            margin-bottom: 15px;
+        }
+        
+        .card-title {
+            font-size: 1.3rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        
+        .card-description {
+            color: #666;
+            font-size: 0.95rem;
+        }
+        
+        .btn-main {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 15px 30px;
+            border-radius: 50px;
+            text-decoration: none;
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-top: 20px;
+            transition: all 0.3s ease;
+            border: none;
+            cursor: pointer;
+        }
+        
+        .btn-main:hover {
+            background: #5a6fd8;
+            transform: scale(1.05);
+        }
+        
+        .footer {
+            margin-top: 30px;
+            color: white;
+            text-align: center;
+            font-size: 0.9rem;
+        }
+        
+        .footer a {
+            color: white;
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🏘️ Жалобы жителей</h1>
+        <p class="subtitle">Простая и удобная система обратной связи</p>
+        
+        <div class="card-grid">
+            <a href="{{ url_for('complaints.create_complaint_simple') }}" class="card">
+                <div class="card-icon">📝</div>
+                <div class="card-title">Подать жалобу</div>
+                <div class="card-description">Сообщите о проблеме с фото и местоположением на карте</div>
+            </a>
+            
+            <a href="{{ url_for('complaints.complaint_list') }}" class="card">
+                <div class="card-icon">📋</div>
+                <div class="card-title">Посмотреть жалобы</div>
+                <div class="card-description">Ознакомьтесь с проблемами, о которых сообщили другие жители</div>
+            </a>
+            
+            <a href="{{ url_for('main.map_page') }}" class="card">
+                <div class="card-icon">🗺️</div>
+                <div class="card-title">Карта проблем</div>
+                <div class="card-description">Посмотрите все жалобы на интерактивной карте</div>
+            </a>
+        </div>
+        
+        <a href="{{ url_for('complaints.create_complaint_simple') }}" class="btn-main">
+            📤 Начать подачу жалобы
+        </a>
+        
+        {% if not current_user.is_authenticated %}
+            <div style="margin-top: 20px;">
+                <p>Для подачи жалобы нужно <a href="{{ url_for('auth.login') }}">войти</a> или <a href="{{ url_for('auth.register') }}">зарегистрироваться</a></p>
+            </div>
+        {% endif %}
+    </div>
+    
+    <div class="footer">
+        <p>© 2026 Жалобы жителей | <a href="{{ url_for('main.about') }}">О проекте</a></p>
+    </div>
+</body>
+</html>

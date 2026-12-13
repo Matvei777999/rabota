@@ -73,7 +73,8 @@
                         </td>
                         <td style="padding: var(--space-3) var(--space-4); text-align: right;">
                             {% if user.id != current_user.id %}
-                            <form method="POST" action="{{ url_for('admin.delete_user', id=user.id) }}" style="display: inline;" onsubmit="return confirm('Удалить пользователя?');">
+                            <form method="POST" action="{{ url_for('admin.delete_user', id=user.id) }}" style="display: inline;" onsubmit="return confirm('Удалить пользователя {{ user.username }}?');">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <button type="submit" class="btn btn-sm btn-danger">Удалить</button>
                             </form>
                             {% else %}

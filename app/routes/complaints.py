@@ -3,7 +3,6 @@
 """
 import os
 import uuid
-import random
 from flask import Blueprint, render_template, redirect, url_for, flash, request, current_app, send_from_directory, jsonify
 from flask_login import login_required, current_user
 from app import db
@@ -153,49 +152,96 @@ def create_complaint():
     url_lng = request.args.get('lng', type=float)
     
     if form.validate_on_submit():
+        print("=== DEBUG: Form submitted successfully ===")
+        print(f"Title: {form.title.data}")
+        print(f"Description: {form.description.data}")
+        print(f"Category: {form.category.data}")
+        
         image_filename = save_image(form.image.data) if form.image.data else None
+        print(f"Image filename: {image_filename}")
         
-        lat = request.form.get('latitude', type=float)
-        lng = request.form.get('longitude', type=float)
+        # Получаем координаты с правильной обработкой пустых значений
+        lat_str = request.form.get('latitude', '')
+        lng_str = request.form.get('longitude', '')
+        print(f"Raw lat string: '{lat_str}'")
+        print(f"Raw lng string: '{lng_str}'")
         
-        if lat is not None and (lat < -90 or lat > 90):
-            flash('Некорректная широта', 'danger')
+        lat = None
+        lng = None
+        
+        # Конвертируем только если значения не пустые
+        if lat_str and lat_str.strip():
+            try:
+                lat = float(lat_str)
+                print(f"Converted lat: {lat}")
+                if lat < -90 or lat > 90:
+                    print(f"Invalid lat: {lat}")
+                    flash('Некорректная широта. Допустимый диапазон: -90 до 90', 'danger')
+                    return render_template('complaints/create_modern.html', form=form)
+            except ValueError:
+                print(f"ValueError converting lat: {lat_str}")
+                flash('Некорректный формат широты', 'danger')
+                return render_template('complaints/create_modern.html', form=form)
+        
+        if lng_str and lng_str.strip():
+            try:
+                lng = float(lng_str)
+                print(f"Converted lng: {lng}")
+                if lng < -180 or lng > 180:
+                    print(f"Invalid lng: {lng}")
+                    flash('Некорректная долгота. Допустимый диапазон: -180 до 180', 'danger')
+                    return render_template('complaints/create_modern.html', form=form)
+            except ValueError:
+                print(f"ValueError converting lng: {lng_str}")
+                flash('Некорректный формат долготы', 'danger')
+                return render_template('complaints/create_modern.html', form=form)
+        
+        print(f"Final coordinates: lat={lat}, lng={lng}")
+        
+        # Начальные значения лайков и дизлайков - 0
+        initial_likes = 0
+        initial_dislikes = 0
+        
+        try:
+            complaint = Complaint(
+                title=form.title.data,
+                description=form.description.data,
+                category=form.category.data,
+                latitude=lat,
+                longitude=lng,
+                image_path=image_filename,
+                author_id=current_user.id,
+                is_approved=False,  # Требует модерации
+                likes_count=initial_likes,
+                dislikes_count=initial_dislikes
+            )
+            db.session.add(complaint)
+            db.session.flush()
+
+            notification = Notification(
+                user_id=current_user.id,
+                complaint_id=complaint.id,
+                message='Ваша жалоба "{}" отправлена на модерацию. После проверки она станет видна всем.'.format(complaint.title),
+                is_read=False
+            )
+            db.session.add(notification)
+            db.session.commit()
+            
+            print(f"=== DEBUG: Complaint created successfully with ID: {complaint.id} ===")
+
+            flash('Жалоба "{}" отправлена на модерацию. После одобрения администратором она станет видна всем.'.format(complaint.title), 'success')
+            return redirect(url_for('complaints.complaint_list'))
+            
+        except Exception as e:
+            print(f"=== DEBUG: Error creating complaint: {e} ===")
+            db.session.rollback()
+            flash(f'Ошибка при создании жалобы: {e}', 'danger')
             return render_template('complaints/create_modern.html', form=form)
-        if lng is not None and (lng < -180 or lng > 180):
-            flash('Некорректная долгота', 'danger')
-            return render_template('complaints/create_modern.html', form=form)
-        
-        # Начальные случайные лайки для "живого" рейтинга
-        initial_likes = random.randint(0, 15)
-        initial_dislikes = random.randint(0, 8)
-        
-        complaint = Complaint(
-            title=form.title.data,
-            description=form.description.data,
-            category=form.category.data,
-            latitude=lat,
-            longitude=lng,
-            image_path=image_filename,
-            author_id=current_user.id,
-            is_approved=False,  # Требует модерации
-            likes_count=initial_likes,
-            dislikes_count=initial_dislikes
-        )
-        db.session.add(complaint)
-        db.session.flush()
 
-        notification = Notification(
-            user_id=current_user.id,
-            complaint_id=complaint.id,
-            message='Ваша жалоба "{}" отправлена на модерацию. После проверки она станет видна всем.'.format(complaint.title),
-            is_read=False
-        )
-        db.session.add(notification)
-        db.session.commit()
-
-        flash('Жалоба "{}" отправлена на модерацию. После одобрения администратором она станет видна всем.'.format(complaint.title), 'success')
-        return redirect(url_for('complaints.complaint_list'))
-
+    else:
+        print("=== DEBUG: Form validation failed ===")
+        print(f"Form errors: {form.errors}")
+    
     return render_template('complaints/create_modern.html', form=form, url_lat=url_lat, url_lng=url_lng)
 
 
@@ -256,7 +302,8 @@ def delete_complaint(id):
     db.session.delete(complaint)
     db.session.commit()
     flash('Жалоба "{}" удалена.'.format(title), 'success')
-    return redirect(request.referrer or url_for('complaints.complaint_list'))
+    # ВСЕГДА перенаправляем на страницу со списком жалоб
+    return redirect(url_for('complaints.complaint_list'))
 
 
 @complaints_bp.route('/complaints/archived')
@@ -413,3 +460,108 @@ def check_user_disliked(id):
     ).first() is not None
     
     return jsonify({'disliked': disliked})
+
+
+# ============================================================
+# ПРОСТОЙ МАРШРУТ ДЛЯ СОЗДАНИЯ ЖАЛОБЫ С КАРТОЙ
+# ============================================================
+
+@complaints_bp.route('/complaints/new_simple', methods=['GET', 'POST'])
+@login_required
+def create_complaint_simple():
+    """Простая версия создания жалобы с картой."""
+    if request.method == 'POST':
+        try:
+            # Получаем данные из формы
+            title = request.form.get('title', '').strip()
+            description = request.form.get('description', '').strip()
+            category = request.form.get('category', '').strip()
+            latitude = request.form.get('latitude', '').strip()
+            longitude = request.form.get('longitude', '').strip()
+            
+            # Валидация
+            if not title:
+                flash('Введите заголовок жалобы', 'danger')
+                return render_template('complaints/create_simple.html')
+            
+            if not description:
+                flash('Введите описание проблемы', 'danger')
+                return render_template('complaints/create_simple.html')
+            
+            if not category:
+                flash('Выберите категорию', 'danger')
+                return render_template('complaints/create_simple.html')
+            
+            # Обработка координат
+            lat = None
+            lng = None
+            
+            if latitude:
+                try:
+                    lat = float(latitude)
+                    if lat < -90 or lat > 90:
+                        flash('Некорректная широта', 'danger')
+                        return render_template('complaints/create_simple.html')
+                except ValueError:
+                    flash('Некорректный формат широты', 'danger')
+                    return render_template('complaints/create_simple.html')
+            
+            if longitude:
+                try:
+                    lng = float(longitude)
+                    if lng < -180 or lng > 180:
+                        flash('Некорректная долгота', 'danger')
+                        return render_template('complaints/create_simple.html')
+                except ValueError:
+                    flash('Некорректный формат долготы', 'danger')
+                    return render_template('complaints/create_simple.html')
+            
+            # Обработка изображения
+            image_file = request.files.get('image')
+            image_filename = None
+            
+            if image_file and image_file.filename:
+                # Проверка типа файла
+                allowed_extensions = {'jpg', 'jpeg', 'png', 'gif', 'webp'}
+                if '.' in image_file.filename and image_file.filename.rsplit('.', 1)[1].lower() in allowed_extensions:
+                    image_filename = save_image(image_file)
+            
+            # Создаем жалобу
+            complaint = Complaint(
+                title=title,
+                description=description,
+                category=category,
+                latitude=lat,
+                longitude=lng,
+                image_path=image_filename,
+                author_id=current_user.id,
+                is_approved=False,
+                likes_count=0,
+                dislikes_count=0
+            )
+            
+            db.session.add(complaint)
+            db.session.flush()
+            
+            # Добавляем уведомление
+            notification = Notification(
+                user_id=current_user.id,
+                complaint_id=complaint.id,
+                message=f'Ваша жалоба "{complaint.title}" отправлена на модерацию.',
+                is_read=False
+            )
+            db.session.add(notification)
+            
+            db.session.commit()
+            
+            flash(f'✅ Жалоба "{complaint.title}" успешно отправлена! После модерации она станет видна всем.', 'success')
+            return redirect(url_for('complaints.complaint_list'))
+            
+        except Exception as e:
+            db.session.rollback()
+            print(f"Ошибка при создании жалобы: {e}")
+            flash('Ошибка при отправке жалобы. Попробуйте снова.', 'danger')
+            return render_template('complaints/create_simple.html')
+    
+    # GET запрос - отображаем форму
+    return render_template('complaints/create_simple.html')

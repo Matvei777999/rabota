@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Подать жалобу — Жалобы жителей</title>
+    
+    <!-- Leaflet для карты -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        
+        body {
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            padding: 20px;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 10px;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+        }
+        
+        input[type="text"],
+        textarea,
+        select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        
+        textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+        
+        .map-container {
+            height: 400px;
+            border: 2px solid #007bff;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            background: #e9ecef;
+        }
+        
+        .coordinates {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .coordinates input {
+            width: 100%;
+        }
+        
+        .buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background 0.3s;
+        }
+        
+        .btn-location {
+            background: #28a745;
+            color: white;
+            flex: 1;
+        }
+        
+        .btn-location:hover {
+            background: #218838;
+        }
+        
+        .btn-submit {
+            background: #007bff;
+            color: white;
+            flex: 2;
+            font-weight: bold;
+        }
+        
+        .btn-submit:hover {
+            background: #0056b3;
+        }
+        
+        .btn-cancel {
+            background: #6c757d;
+            color: white;
+            flex: 1;
+        }
+        
+        .btn-cancel:hover {
+            background: #545b62;
+        }
+        
+        .form-help {
+            color: #666;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+        
+        .error {
+            color: #dc3545;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+        
+        .success {
+            color: #28a745;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📝 Подать жалобу</h1>
+        
+        <form method="POST" enctype="multipart/form-data" id="complaint-form">
+            {{ form.hidden_tag() }}
+            
+            <div class="form-group">
+                <label>Заголовок жалобы *</label>
+                <input type="text" name="title" id="title" placeholder="Кратко опишите проблему" required maxlength="200">
+                <div class="form-help">Краткое и понятное описание проблемы</div>
+            </div>
+            
+            <div class="form-group">
+                <label>Описание проблемы *</label>
+                <textarea name="description" id="description" placeholder="Опишите проблему подробнее..." rows="4" required></textarea>
+                <div class="form-help">Чем подробнее описание, тем быстрее будет решена проблема</div>
+            </div>
+            
+            <div class="form-group">
+                <label>Категория *</label>
+                <select name="category" id="category" required>
+                    <option value="">Выберите категорию</option>
+                    <option value="мусор">🗑️ Мусор</option>
+                    <option value="дороги">🛣️ Дороги</option>
+                    <option value="освещение">💡 Освещение</option>
+                    <option value="реклама">📢 Реклама</option>
+                    <option value="подъезды">🚪 Подъезды</option>
+                    <option value="животные">🐾 Животные</option>
+                    <option value="другое">🔧 Другое</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>Фотография (необязательно)</label>
+                <input type="file" name="image" id="image" accept="image/*">
+                <div class="form-help">JPG, PNG до 16 МБ</div>
+            </div>
+            
+            <div class="form-group">
+                <label>📍 Местоположение проблемы</label>
+                
+                <div class="buttons">
+                    <button type="button" class="btn-location" id="get-location">
+                        📍 Определить моё местоположение
+                    </button>
+                </div>
+                
+                <div class="coordinates">
+                    <div>
+                        <label>Широта</label>
+                        <input type="number" step="any" name="latitude" id="latitude" placeholder="55.7558">
+                    </div>
+                    <div>
+                        <label>Долгота</label>
+                        <input type="number" step="any" name="longitude" id="longitude" placeholder="37.6173">
+                    </div>
+                </div>
+                
+                <div class="map-container" id="map"></div>
+                <div class="form-help">Кликните на карту, чтобы установить точку проблемы</div>
+            </div>
+            
+            <div class="buttons">
+                <button type="submit" class="btn-submit">📤 Отправить жалобу</button>
+                <a href="{{ url_for('complaints.complaint_list') }}" class="btn-cancel" style="text-decoration: none; display: flex; align-items: center; justify-content: center;">
+                    Отмена
+                </a>
+            </div>
+        </form>
+        
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="{{ 'success' if category == 'success' else 'error' }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+    
+    <script>
+        // ============================================
+        // ПРОСТАЯ РАБОТАЮЩАЯ КАРТА ДЛЯ ЖАЛОБ
+        // ============================================
+        
+        let map = null;
+        let marker = null;
+        
+        // Инициализация карты при загрузке страницы
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('Загружаем карту...');
+            
+            // Создаем карту в центре Москвы
+            map = L.map('map', {
+                center: [55.7558, 37.6173],
+                zoom: 12,
+                zoomControl: true
+            });
+            
+            // Добавляем OpenStreetMap тайлы
+            L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; OpenStreetMap'
+            }).addTo(map);
+            
+            console.log('✅ Карта загружена');
+            
+            // Клик по карте для установки маркера
+            map.on('click', function(e) {
+                setMarker(e.latlng.lat, e.latlng.lng);
+            });
+            
+            // Проверяем URL параметры (если перешли с карты)
+            const urlParams = new URLSearchParams(window.location.search);
+            const urlLat = urlParams.get('lat');
+            const urlLng = urlParams.get('lng');
+            const urlCategory = urlParams.get('category');
+            
+            if (urlLat && urlLng) {
+                setMarker(parseFloat(urlLat), parseFloat(urlLng));
+            }
+            
+            if (urlCategory) {
+                document.getElementById('category').value = urlCategory;
+            }
+        });
+        
+        // Функция установки маркера
+        function setMarker(lat, lng) {
+            console.log('Устанавливаем маркер:', lat, lng);
+            
+            // Обновляем поля формы
+            document.getElementById('latitude').value = lat.toFixed(6);
+            document.getElementById('longitude').value = lng.toFixed(6);
+            
+            // Удаляем старый маркер
+            if (marker) {
+                map.removeLayer(marker);
+            }
+            
+            // Создаем красный маркер
+            const redIcon = L.divIcon({
+                className: '',
+                html: '<div style="background:red;width:24px;height:24px;border:3px solid white;border-radius:50%;box-shadow:0 0 10px red;"></div>',
+                iconSize: [24, 24],
+                iconAnchor: [12, 12]
+            });
+            
+            // Добавляем новый маркер
+            marker = L.marker([lat, lng], { 
+                icon: redIcon,
+                draggable: true 
+            }).addTo(map);
+            
+            // Обновляем координаты при перетаскивании
+            marker.on('dragend', function(event) {
+                const position = marker.getLatLng();
+                document.getElementById('latitude').value = position.lat.toFixed(6);
+                document.getElementById('longitude').value = position.lng.toFixed(6);
+            });
+            
+            // Центрируем карту на маркере
+            map.setView([lat, lng], 15);
+        }
+        
+        // Функция определения местоположения
+        document.getElementById('get-location').addEventListener('click', function() {
+            const btn = this;
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '⏳ Определение...';
+            btn.disabled = true;
+            
+            if (!navigator.geolocation) {
+                alert('Ваш браузер не поддерживает геолокацию');
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+                return;
+            }
+            
+            navigator.geolocation.getCurrentPosition(
+                function(position) {
+                    const lat = position.coords.latitude;
+                    const lng = position.coords.longitude;
+                    setMarker(lat, lng);
+                    btn.innerHTML = originalText;
+                    btn.disabled = false;
+                    
+                    // Показываем сообщение
+                    alert('✅ Ваше местоположение определено!');
+                },
+                function(error) {
+                    let message = 'Не удалось определить местоположение';
+                    if (error.code === error.PERMISSION_DENIED) {
+                        message = 'Разрешите доступ к геолокации в настройках браузера';
+                    }
+                    alert(message);
+                    btn.innerHTML = originalText;
+                    btn.disabled = false;
+                },
+                {
+                    enableHighAccuracy: true,
+                    timeout: 10000,
+                    maximumAge: 0
+                }
+            );
+        });
+        
+        // Обновление маркера при изменении полей ввода
+        document.getElementById('latitude').addEventListener('change', updateMarkerFromInputs);
+        document.getElementById('longitude').addEventListener('change', updateMarkerFromInputs);
+        
+        function updateMarkerFromInputs() {
+            const lat = parseFloat(document.getElementById('latitude').value);
+            const lng = parseFloat(document.getElementById('longitude').value);
+            
+            if (!isNaN(lat) && !isNaN(lng)) {
+                setMarker(lat, lng);
+            }
+        }
+        
+        // Простая валидация формы
+        document.getElementById('complaint-form').addEventListener('submit', function(event) {
+            const title = document.getElementById('title').value.trim();
+            const description = document.getElementById('description').value.trim();
+            const category = document.getElementById('category').value;
+            
+            if (!title) {
+                alert('Введите заголовок жалобы');
+                event.preventDefault();
+                return;
+            }
+            
+            if (!description) {
+                alert('Введите описание проблемы');
+                event.preventDefault();
+                return;
+            }
+            
+            if (!category) {
+                alert('Выберите категорию');
+                event.preventDefault();
+                return;
+            }
+            
+            // Проверка координат (необязательно, но предупреждаем)
+            const lat = document.getElementById('latitude').value;
+            const lng = document.getElementById('longitude').value;
+            
+            if (!lat || !lng) {
+                if (!confirm('Вы не указали местоположение. Жалоба без координат будет труднее найти. Продолжить?')) {
+                    event.preventDefault();
+                    return;
+                }
+            }
+            
+            console.log('✅ Форма отправляется:', { title, description, category, lat, lng });
+        });
+    </script>
+</body>
+</html>

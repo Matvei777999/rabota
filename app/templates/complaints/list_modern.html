@@ -3,6 +3,136 @@
 {% block title %}Список жалоб — Жалобы жителей{% endblock %}
 
 {% block content %}
+<style>
+.complaints-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+.complaint-card {
+    background: #1e1e24;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    transition: all 0.2s ease;
+    border: 1px solid #2a2a32;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 400px;
+    position: relative; /* Added for absolute positioning of badges */
+}
+
+.complaint-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+    border-color: #3b82f6;
+}
+
+.complaint-image {
+    width: 100%;
+    height: 200px;
+    object-fit: cover;
+    border-bottom: 1px solid #2a2a32;
+}
+
+.complaint-content {
+    padding: 1.25rem;
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.complaint-title {
+    color: #f4f4f5;
+    margin-bottom: 0.75rem;
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.complaint-title a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.complaint-title a:hover {
+    color: #3b82f6;
+}
+
+.complaint-description {
+    color: #a1a1aa;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    margin-bottom: 1rem;
+    flex-grow: 1;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+}
+
+.complaint-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: auto;
+    padding-top: 1rem;
+    border-top: 1px solid #2a2a32;
+}
+
+.complaint-date {
+    color: #71717a;
+    font-size: 0.875rem;
+}
+
+.section-header {
+    margin-bottom: 1.5rem;
+    border-bottom: 2px solid #3b82f6;
+    padding-bottom: 0.5rem;
+}
+
+.section-header h3 {
+    color: #f4f4f5;
+    font-size: 1.25rem;
+    font-weight: 600;
+}
+
+.badge {
+    font-size: 0.75rem;
+    padding: 4px 8px;
+    border-radius: 6px;
+}
+
+.badge-primary { background: #3b82f6; color: white; }
+.badge-success { background: #10b981; color: white; }
+.badge-warning { background: #f59e0b; color: white; }
+.badge-danger { background: #ef4444; color: white; }
+.badge-secondary { background: #71717a; color: white; }
+
+.image-placeholder {
+    width: 100%;
+    height: 200px;
+    object-fit: cover;
+    border-bottom: 1px solid #2a2a32;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #16161a, #1e1e24);
+}
+
+/* Importance level styles */
+.importance-critical .complaint-title { color: #ef4444; }
+.importance-urgent .complaint-title { color: #f97316; }
+.importance-important .complaint-title { color: #fbbf24; }
+.importance-normal .complaint-title { color: #3b82f6; }
+.importance-low .complaint-title { color: #71717a; }
+.importance-new .complaint-title { color: #a855f7; }
+.importance-spam .complaint-title { color: #dc2626; }
+</style>
+
 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
     <div>
         <h1 style="margin-bottom: 0.25rem;">📋 Список жалоб</h1>
@@ -85,18 +215,39 @@
 </div>
 
 {% if complaints is defined and complaints|length > 0 %}
-<div class="complaints-grid">
-    {% for complaint in complaints %}
+<!-- Разделяем жалобы по наличию фото -->
+{% set complaints_with_images = [] %}
+{% set complaints_without_images = [] %}
+{% for complaint in complaints %}
+    {% if complaint.image_path %}
+        {% set _ = complaints_with_images.append(complaint) %}
+    {% else %}
+        {% set _ = complaints_without_images.append(complaint) %}
+    {% endif %}
+{% endfor %}
+
+<!-- Секция: жалобы с фото -->
+{% if complaints_with_images %}
+<div class="section-header">
+    <h3 style="display: flex; align-items: center; gap: 0.5rem;">
+        <span style="color: #3b82f6;">📸</span>
+        <span style="color: #f4f4f5;">Жалобы с фото</span>
+        <span class="badge" style="background: #3b82f6; color: white; font-size: 0.75rem;">{{ complaints_with_images|length }}</span>
+    </h3>
+</div>
+<div class="complaints-grid" style="margin-bottom: 2rem;">
+    {% for complaint in complaints_with_images %}
     {% set rating = complaint.likes_count - complaint.dislikes_count %}
     {% set total_votes = complaint.likes_count + complaint.dislikes_count %}
     {% set likes_percent = (complaint.likes_count / total_votes * 100)|round|int if total_votes > 0 else 50 %}
     
     <div class="complaint-card importance-{{ complaint.importance.css_class if complaint.importance else 'normal' }}" data-complaint-id="{{ complaint.id }}">
-        {% if complaint.image_path %}
+        <div style="position: absolute; top: 10px; right: 10px; z-index: 10;">
+            <span class="badge" style="background: #3b82f6; color: white; font-size: 0.7rem; padding: 2px 6px;">📸</span>
+        </div>
         <img src="{{ url_for('complaints.serve_upload', filename=complaint.image_path) }}" 
              alt="{{ complaint.title }}" 
              class="complaint-image">
-        {% endif %}
         <div class="complaint-content">
             <h5 class="complaint-title">
                 {% if complaint.importance %}
@@ -107,7 +258,7 @@
                 </a>
             </h5>
             <p class="complaint-description">
-                {{ complaint.description[:120] }}{% if complaint.description|length > 120 %}...{% endif %}
+                {{ complaint.description[:100] }}{% if complaint.description|length > 100 %}...{% endif %}
             </p>
             
             <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem;">
@@ -159,6 +310,95 @@
     </div>
     {% endfor %}
 </div>
+{% endif %}
+
+<!-- Секция: жалобы без фото -->
+{% if complaints_without_images %}
+{% if complaints_with_images %}<div class="section-divider" style="height: 1px; background: linear-gradient(90deg, transparent, #3b82f6, #10b981, transparent); margin: 2rem 0;"></div>{% endif %}
+<div class="section-header">
+    <h3 style="display: flex; align-items: center; gap: 0.5rem;">
+        <span style="color: #71717a;">📄</span>
+        <span style="color: #f4f4f5;">Жалобы без фото</span>
+        <span class="badge" style="background: #71717a; color: white; font-size: 0.75rem;">{{ complaints_without_images|length }}</span>
+    </h3>
+</div>
+<div class="complaints-grid">
+    {% for complaint in complaints_without_images %}
+    {% set rating = complaint.likes_count - complaint.dislikes_count %}
+    {% set total_votes = complaint.likes_count + complaint.dislikes_count %}
+    {% set likes_percent = (complaint.likes_count / total_votes * 100)|round|int if total_votes > 0 else 50 %}
+    
+    <div class="complaint-card importance-{{ complaint.importance.css_class if complaint.importance else 'normal' }}" data-complaint-id="{{ complaint.id }}">
+        <div style="position: absolute; top: 10px; right: 10px; z-index: 10;">
+            <span class="badge" style="background: #71717a; color: white; font-size: 0.7rem; padding: 2px 6px;">📄</span>
+        </div>
+        <!-- Плейсхолдер для картинки -->
+        <div class="image-placeholder" style="background: linear-gradient(135deg, #16161a, #1e1e24); height: 200px; display: flex; align-items: center; justify-content: center;">
+            <span style="color: #52525b; font-size: 2rem;">📄</span>
+        </div>
+        <div class="complaint-content">
+            <h5 class="complaint-title">
+                {% if complaint.importance %}
+                <span style="margin-right: 0.25rem;" title="{{ complaint.importance.level }}">{{ complaint.importance.icon }}</span>
+                {% endif %}
+                <a href="{{ url_for('complaints.complaint_detail', id=complaint.id) }}">
+                    {{ complaint.title }}
+                </a>
+            </h5>
+            <p class="complaint-description">
+                {{ complaint.description[:140] }}{% if complaint.description|length > 140 %}...{% endif %}
+            </p>
+            
+            <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem;">
+                {% if complaint.category %}
+                <span class="badge badge-primary">{{ complaint.category }}</span>
+                {% endif %}
+                {% if complaint.status == 'решено' %}
+                <span class="badge badge-success">✓ Решено</span>
+                {% elif complaint.status == 'в работе' %}
+                <span class="badge badge-warning">⏳ В работе</span>
+                {% else %}
+                <span class="badge badge-danger">📋 Принято</span>
+                {% endif %}
+            </div>
+            
+            <!-- Rating Bar -->
+            <div style="margin-bottom: 0.75rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem;">
+                    <span style="font-size: 0.75rem; color: #71717a;">
+                        Рейтинг: <strong style="color: #f4f4f5;">{{ rating }}</strong>
+                    </span>
+                </div>
+                <div style="display: flex; height: 8px; background: #ef4444; border-radius: 4px; overflow: hidden;">
+                    <div style="width: {{ likes_percent }}%; background: linear-gradient(90deg, #10b981, #34d399); transition: width 0.3s;"></div>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 0.6875rem; color: #52525b; margin-top: 2px;">
+                    <span style="color: #10b981;">👍 {{ complaint.likes_count }}</span>
+                    <span style="color: #ef4444;">{{ complaint.dislikes_count }} 👎</span>
+                </div>
+            </div>
+            
+            <!-- Quick Rating Buttons -->
+            {% if current_user.is_authenticated %}
+            <div style="display: flex; gap: 0.5rem; margin-bottom: 0.75rem;">
+                <button class="quick-like-btn" data-complaint-id="{{ complaint.id }}" onclick="quickLike({{ complaint.id }})" style="flex: 1; padding: 6px; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 6px; color: #10b981; cursor: pointer; font-size: 0.75rem; transition: all 0.2s;">
+                    👍
+                </button>
+                <button class="quick-dislike-btn" data-complaint-id="{{ complaint.id }}" onclick="quickDislike({{ complaint.id }})" style="flex: 1; padding: 6px; background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 6px; color: #ef4444; cursor: pointer; font-size: 0.75rem; transition: all 0.2s;">
+                    👎
+                </button>
+            </div>
+            {% endif %}
+            
+            <div class="complaint-meta">
+                <span class="complaint-date">📅 {{ complaint.created_at.strftime('%d.%m.%Y') }}</span>
+                <a href="{{ url_for('complaints.complaint_detail', id=complaint.id) }}" class="btn btn-sm btn-outline">Подробнее →</a>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
 
 {% if pagination is defined and pagination.pages > 1 %}
 <div style="display: flex; justify-content: center; gap: 0.5rem; margin-top: 2rem;">

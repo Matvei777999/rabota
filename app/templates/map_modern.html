@@ -171,12 +171,219 @@
             if (bounds.length) map.fitBounds(bounds, { padding: [30, 30], maxZoom: 14 });
         }
         
-        // Click on map to create complaint
+        // Modern map click handler with modal
+        var clickMarker = null;
+        var clickCircle = null;
+        
         map.on('click', function(e) {
-            if (confirm('Подать жалобу в этом месте?')) {
-                window.location.href = '/complaints/create?lat=' + e.latlng.lat.toFixed(6) + '&lng=' + e.latlng.lng.toFixed(6);
-            }
+            // Remove previous click marker
+            if (clickMarker) map.removeLayer(clickMarker);
+            if (clickCircle) map.removeLayer(clickCircle);
+            
+            // Add new marker with pulse effect
+            let icon = L.divIcon({
+                className: '',
+                html: '<div style="background:#6366f1;width:26px;height:26px;border-radius:50%;border:4px solid #fff;box-shadow:0 0 0 0 rgba(99, 102, 241, 0.7),0 2px 10px rgba(0,0,0,0.4);animation:pulse 1.5s infinite;"></div>',
+                iconSize: [26, 26],
+                iconAnchor: [13, 13]
+            });
+            
+            clickMarker = L.marker([e.latlng.lat, e.latlng.lng], { icon: icon, draggable: true }).addTo(map);
+            
+            // Add accuracy circle
+            clickCircle = L.circle([e.latlng.lat, e.latlng.lng], {
+                radius: 50,
+                color: '#6366f1',
+                fillColor: '#6366f1',
+                fillOpacity: 0.2,
+                weight: 2,
+                opacity: 0.6
+            }).addTo(map);
+            
+            // Show creation modal
+            showComplaintModal(e.latlng.lat, e.latlng.lng);
+            
+            // Make marker draggable
+            clickMarker.on('dragend', function(event) {
+                let marker = event.target;
+                let position = marker.getLatLng();
+                clickCircle.setLatLng(position);
+                updateModalCoordinates(position.lat, position.lng);
+            });
         });
+        
+        // Create complaint modal
+        function showComplaintModal(lat, lng) {
+            // Remove existing modal
+            let existingModal = document.getElementById('complaint-modal');
+            if (existingModal) existingModal.remove();
+            
+            let modal = document.createElement('div');
+            modal.id = 'complaint-modal';
+            modal.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: rgba(0,0,0,0.7);
+                backdrop-filter: blur(4px);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                z-index: 10000;
+            `;
+            
+            modal.innerHTML = `
+                <div style="background:#1e1e24;border-radius:20px;padding:2rem;max-width:500px;width:90%;border:1px solid #27272a;box-shadow:0 10px 30px rgba(0,0,0,0.5);">
+                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;">
+                        <h2 style="font-size:1.25rem;font-weight:600;">📝 Создать жалобу</h2>
+                        <button onclick="closeComplaintModal()" style="background:none;border:none;color:#a1a1aa;font-size:1.5rem;cursor:pointer;">×</button>
+                    </div>
+                    
+                    <div style="margin-bottom:1.5rem;padding:1rem;background:#27272a;border-radius:12px;">
+                        <div style="color:#a1a1aa;font-size:0.875rem;margin-bottom:0.5rem;">📍 Выбранное место:</div>
+                        <div style="display:flex;justify-content:space-between;align-items:center;">
+                            <div>
+                                <div style="color:#fff;font-weight:500;font-size:1rem;">${lat.toFixed(6)}, ${lng.toFixed(6)}</div>
+                                <div style="color:#71717a;font-size:0.75rem;">Перетащите маркер для точной настройки</div>
+                            </div>
+                            <button onclick="copyCoordinates()" style="padding:0.5rem 1rem;background:#27272a;border:1px solid #3f3f46;border-radius:8px;color:#a1a1aa;cursor:pointer;font-size:0.875rem;">📋</button>
+                        </div>
+                    </div>
+                    
+                    <div style="margin-bottom:2rem;">
+                        <div style="color:#a1a1aa;font-size:0.875rem;margin-bottom:0.75rem;">Выберите категорию проблемы:</div>
+                        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:0.5rem;margin-bottom:1.5rem;">
+                            <button onclick="selectCategory('мусор')" class="category-btn" data-category="мусор">🗑️ Мусор</button>
+                            <button onclick="selectCategory('дороги')" class="category-btn" data-category="дороги">🛣️ Дороги</button>
+                            <button onclick="selectCategory('освещение')" class="category-btn" data-category="освещение">💡 Освещение</button>
+                            <button onclick="selectCategory('реклама')" class="category-btn" data-category="реклама">📢 Реклама</button>
+                            <button onclick="selectCategory('подъезды')" class="category-btn" data-category="подъезды">🚪 Подъезды</button>
+                            <button onclick="selectCategory('животные')" class="category-btn" data-category="животные">🐾 Животные</button>
+                        </div>
+                        
+                        <div id="selected-category" style="display:none;padding:0.75rem;background:#27272a;border-radius:8px;margin-bottom:1rem;">
+                            <div style="display:flex;justify-content:space-between;align-items:center;">
+                                <div>
+                                    <span style="color:#fff;font-weight:500;">Категория:</span>
+                                    <span style="color:#a1a1aa;margin-left:0.5rem;" id="category-text"></span>
+                                </div>
+                                <button onclick="clearCategory()" style="background:none;border:none;color:#71717a;cursor:pointer;">✕</button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div style="display:flex;gap:0.75rem;">
+                        <button onclick="createComplaint()" style="flex:1;padding:0.875rem;background:#6366f1;border:none;border-radius:10px;color:white;font-weight:600;cursor:pointer;font-size:0.9375rem;">Создать жалобу</button>
+                        <button onclick="closeComplaintModal()" style="padding:0.875rem;background:#27272a;border:1px solid #3f3f46;border-radius:10px;color:#a1a1aa;cursor:pointer;font-size:0.9375rem;">Отмена</button>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(modal);
+            
+            // Add styles for category buttons
+            let style = document.createElement('style');
+            style.textContent = `
+                .category-btn {
+                    padding: 0.75rem;
+                    background: #27272a;
+                    border: 1px solid #3f3f46;
+                    border-radius: 10px;
+                    color: #a1a1aa;
+                    cursor: pointer;
+                    font-size: 0.875rem;
+                    text-align: center;
+                    transition: all 0.15s;
+                }
+                .category-btn:hover {
+                    background: #3f3f46;
+                    color: #fff;
+                }
+                .category-btn.active {
+                    background: #6366f1;
+                    color: white;
+                    border-color: #6366f1;
+                }
+            `;
+            document.head.appendChild(style);
+        }
+        
+        function closeComplaintModal() {
+            let modal = document.getElementById('complaint-modal');
+            if (modal) modal.remove();
+            
+            if (clickMarker) {
+                map.removeLayer(clickMarker);
+                clickMarker = null;
+            }
+            if (clickCircle) {
+                map.removeLayer(clickCircle);
+                clickCircle = null;
+            }
+        }
+        
+        function updateModalCoordinates(lat, lng) {
+            let coordsSpan = document.querySelector('#complaint-modal div > div > div > div:first-child');
+            if (coordsSpan) {
+                coordsSpan.textContent = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+            }
+        }
+        
+        function copyCoordinates() {
+            let coordsSpan = document.querySelector('#complaint-modal div > div > div > div:first-child');
+            if (coordsSpan) {
+                navigator.clipboard.writeText(coordsSpan.textContent).then(() => {
+                    alert('Координаты скопированы в буфер обмена');
+                });
+            }
+        }
+        
+        var selectedCategory = null;
+        
+        function selectCategory(category) {
+            selectedCategory = category;
+            
+            // Update UI
+            let buttons = document.querySelectorAll('.category-btn');
+            buttons.forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.dataset.category === category) {
+                    btn.classList.add('active');
+                }
+            });
+            
+            let categoryText = document.getElementById('category-text');
+            let categoryDiv = document.getElementById('selected-category');
+            
+            if (categoryText && categoryDiv) {
+                categoryText.textContent = category;
+                categoryDiv.style.display = 'block';
+            }
+        }
+        
+        function clearCategory() {
+            selectedCategory = null;
+            let buttons = document.querySelectorAll('.category-btn');
+            buttons.forEach(btn => btn.classList.remove('active'));
+            document.getElementById('selected-category').style.display = 'none';
+        }
+        
+        function createComplaint() {
+            if (!selectedCategory) {
+                alert('Пожалуйста, выберите категорию проблемы');
+                return;
+            }
+            
+            let lat = clickMarker.getLatLng().lat;
+            let lng = clickMarker.getLatLng().lng;
+            
+            closeComplaintModal();
+            
+            // Redirect to complaint creation page with coordinates and category
+            window.location.href = `/complaints/create?lat=${lat.toFixed(6)}&lng=${lng.toFixed(6)}&category=${encodeURIComponent(selectedCategory)}`;
+        }
         
         function esc(s) { return s ? s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') : ''; }
         function filter(s) { showMarkers(s ? allData.filter(c => c.status === s) : allData); }

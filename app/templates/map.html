@@ -98,7 +98,7 @@
                 <div class="alert alert-info">
                     <i class="bi bi-info-circle"></i> Кликните на карте для выбора места, затем заполните форму.
                 </div>
-                <form id="mapComplaintForm" action="{{ url_for('complaints.create_complaint') }}" method="POST" enctype="multipart/form-data">
+                <form id="mapComplaintForm" action="{{ url_for('complaints.create_complaint_simple') }}" method="POST" enctype="multipart/form-data">
                     <input type="hidden" name="latitude" id="map_latitude">
                     <input type="hidden" name="longitude" id="map_longitude">
                     

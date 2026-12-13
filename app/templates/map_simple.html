@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Карта жалоб — Жалобы жителей</title>
+    
+    <!-- Leaflet -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, sans-serif;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .header {
+            background: #007bff;
+            color: white;
+            padding: 15px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 1.5rem;
+        }
+        
+        .map-container {
+            flex: 1;
+            position: relative;
+        }
+        
+        #map {
+            width: 100%;
+            height: 100%;
+        }
+        
+        .controls {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            z-index: 1000;
+            background: white;
+            padding: 10px;
+            border-radius: 5px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+        
+        .info {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            z-index: 1000;
+            background: white;
+            padding: 10px;
+            border-radius: 5px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            max-width: 300px;
+        }
+        
+        .btn {
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-bottom: 10px;
+            width: 100%;
+        }
+        
+        .btn:hover {
+            background: #218838;
+        }
+        
+        .btn-primary {
+            background: #007bff;
+        }
+        
+        .btn-primary:hover {
+            background: #0056b3;
+        }
+        
+        .coordinates {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 5px;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+        
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🗺️ Карта жалоб</h1>
+        <p>Кликните на карту, чтобы выбрать место для жалобы</p>
+    </div>
+    
+    <div class="map-container">
+        <div id="map"></div>
+        
+        <div class="controls">
+            <button class="btn" id="get-location">
+                📍 Мое местоположение
+            </button>
+            <button class="btn btn-primary" id="create-complaint">
+                📝 Подать жалобу здесь
+            </button>
+        </div>
+        
+        <div class="info">
+            <h3>Инструкция:</h3>
+            <ol style="margin-left: 20px; margin-top: 5px;">
+                <li>Кликните на карту для выбора места</li>
+                <li>Нажмите "Подать жалобу здесь"</li>
+                <li>Заполните форму</li>
+            </ol>
+            <div class="coordinates">
+                <div>Широта: <span id="lat">55.7558</span></div>
+                <div>Долгота: <span id="lng">37.6173</span></div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // ============================================
+        // ПРОСТАЯ КАРТА ДЛЯ СОЗДАНИЯ ЖАЛОБ
+        // ============================================
+        
+        let map = null;
+        let marker = null;
+        let selectedLat = 55.7558;
+        let selectedLng = 37.6173;
+        
+        // Инициализация карты
+        function initMap() {
+            console.log('Инициализация карты...');
+            
+            // Создаем карту
+            map = L.map('map', {
+                center: [selectedLat, selectedLng],
+                zoom: 12,
+                zoomControl: true
+            });
+            
+            // Добавляем OpenStreetMap
+            L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; OpenStreetMap'
+            }).addTo(map);
+            
+            // Добавляем начальный маркер
+            setMarker(selectedLat, selectedLng);
+            
+            // Клик по карте
+            map.on('click', function(e) {
+                setMarker(e.latlng.lat, e.latlng.lng);
+            });
+            
+            console.log('✅ Карта готова');
+        }
+        
+        // Установка маркера
+        function setMarker(lat, lng) {
+            selectedLat = lat;
+            selectedLng = lng;
+            
+            // Обновляем отображение координат
+            document.getElementById('lat').textContent = lat.toFixed(6);
+            document.getElementById('lng').textContent = lng.toFixed(6);
+            
+            // Удаляем старый маркер
+            if (marker) {
+                map.removeLayer(marker);
+            }
+            
+            // Создаем красный маркер
+            const redIcon = L.divIcon({
+                className: '',
+                html: '<div style="background:red;width:24px;height:24px;border:3px solid white;border-radius:50%;box-shadow:0 0 10px red;"></div>',
+                iconSize: [24, 24],
+                iconAnchor: [12, 12]
+            });
+            
+            // Добавляем новый маркер
+            marker = L.marker([lat, lng], { 
+                icon: redIcon,
+                draggable: true 
+            }).addTo(map);
+            
+            // Обновляем координаты при перетаскивании
+            marker.on('dragend', function(event) {
+                const position = marker.getLatLng();
+                selectedLat = position.lat;
+                selectedLng = position.lng;
+                document.getElementById('lat').textContent = selectedLat.toFixed(6);
+                document.getElementById('lng').textContent = selectedLng.toFixed(6);
+            });
+            
+            // Центрируем карту
+            map.setView([lat, lng], 15);
+        }
+        
+        // Определение местоположения
+        document.getElementById('get-location').addEventListener('click', function() {
+            const btn = this;
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '⏳ Определение...';
+            btn.disabled = true;
+            
+            if (!navigator.geolocation) {
+                alert('Браузер не поддерживает геолокацию');
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+                return;
+            }
+            
+            navigator.geolocation.getCurrentPosition(
+                function(position) {
+                    const lat = position.coords.latitude;
+                    const lng = position.coords.longitude;
+                    setMarker(lat, lng);
+                    btn.innerHTML = originalText;
+                    btn.disabled = false;
+                    alert('✅ Местоположение определено!');
+                },
+                function(error) {
+                    let message = 'Не удалось определить местоположение';
+                    if (error.code === error.PERMISSION_DENIED) {
+                        message = 'Разрешите доступ к геолокации в настройках браузера';
+                    }
+                    alert(message);
+                    btn.innerHTML = originalText;
+                    btn.disabled = false;
+                },
+                {
+                    enableHighAccuracy: true,
+                    timeout: 10000,
+                    maximumAge: 0
+                }
+            );
+        });
+        
+        // Создание жалобы
+        document.getElementById('create-complaint').addEventListener('click', function() {
+            // Перенаправляем на страницу создания жалобы с координатами
+            const url = `/complaints/new_simple?lat=${selectedLat}&lng=${selectedLng}`;
+            window.location.href = url;
+        });
+        
+        // Запускаем карту при загрузке страницы
+        document.addEventListener('DOMContentLoaded', initMap);
+    </script>
+</body>
+</html>

@@ -13,7 +13,7 @@
         </p>
         <div class="card-hero-actions">
             {% if current_user.is_authenticated %}
-            <a href="{{ url_for('complaints.create_complaint') }}" class="btn btn-accent btn-lg">
+            <a href="{{ url_for('complaints.create_complaint_simple') }}" class="btn btn-accent btn-lg">
                 ✍️ Подать жалобу
             </a>
             {% else %}

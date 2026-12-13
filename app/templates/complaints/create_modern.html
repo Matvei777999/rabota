@@ -3,8 +3,9 @@
 {% block title %}Подать жалобу — Жалобы жителей{% endblock %}
 
 {% block extra_css %}
-<script src="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.js"></script>
-<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css" />
+<!-- Leaflet для карты -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
 .map-container {
     height: 350px;
@@ -13,22 +14,26 @@
     border: 2px solid #27272a;
     background: #1a1a2e;
 }
-.maplibregl-ctrl-group {
-    background: #1e1e24 !important;
-    border: 1px solid #3f3f46 !important;
-    border-radius: 12px !important;
+.leaflet-container {
+    background: #1a1a1f !important;
+    font-family: 'Inter', sans-serif !important;
 }
-.maplibregl-ctrl-group button {
-    width: 36px !important;
-    height: 36px !important;
-    background: #1e1e24 !important;
-}
-.maplibregl-ctrl-group button .maplibregl-ctrl-icon {
-    filter: invert(1);
-}
-.maplibregl-ctrl-geolocate {
-    background: #a855f7 !important;
+.leaflet-control-zoom {
+    border: none !important;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.4) !important;
     border-radius: 8px !important;
+    overflow: hidden;
+}
+.leaflet-control-zoom a {
+    background: #27272a !important;
+    color: #fff !important;
+    border: none !important;
+    width: 34px !important;
+    height: 34px !important;
+    line-height: 34px !important;
+}
+.leaflet-control-zoom a:hover {
+    background: #3f3f46 !important;
 }
 .quick-action-btn {
     display: inline-flex;
@@ -148,143 +153,311 @@
 {% endblock %}
 
 {% block extra_js %}
+<!-- Тестовый скрипт для отладки карты -->
+<script src="{{ url_for('static', filename='js/test_map.js') }}"></script>
+
 <script>
-document.addEventListener('DOMContentLoaded', function() {
-    // =====================================================
-    // MapTiler API Key - ЗАМЕНИТЕ НА ВАШ КЛЮЧ
-    // =====================================================
-    const MAPTILER_API_KEY = '2IUFjvSbf1HxZv3B531A';
-    // =====================================================
+// Глобальные переменные для карты
+let map = null;
+let marker = null;
 
-    const mapStyle = `https://api.maptiler.com/maps/0527f8e2-6e7d-4620-8655-6ec4c498a290/style.json?key=${MAPTILER_API_KEY}`;
-
-    // Инициализация карты
-    const map = new maplibregl.Map({
-        container: 'location-map',
-        style: mapStyle,
-        center: [37.6173, 55.7558],
-        zoom: 11,
-        pitch: 30
-    });
-
-    // Добавляем контролы
-    map.addControl(new maplibregl.NavigationControl(), 'top-right');
+// Вспомогательные функции для отображения ошибок
+function showMapError(message) {
+    const mapContainer = document.getElementById('location-map');
+    if (!mapContainer) return;
     
-    // Контрол геолокации
-    const geolocateControl = new maplibregl.GeolocateControl({
-        positionOptions: { enableHighAccuracy: true },
-        trackUserLocation: false,
-        showUserHeading: false,
-        showAccuracyCircle: true
-    });
-    map.addControl(geolocateControl, 'top-right');
+    // Удаляем старые сообщения об ошибках
+    removeMapError();
+    
+    const errorDiv = document.createElement('div');
+    errorDiv.id = 'map-error-message';
+    errorDiv.style.cssText = `
+        background: linear-gradient(135deg, #f44336, #d32f2f);
+        color: white;
+        padding: 15px;
+        border-radius: 10px;
+        text-align: center;
+        font-family: 'Inter', sans-serif;
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        z-index: 1000;
+        max-width: 80%;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    `;
+    errorDiv.innerHTML = `
+        <div style="font-size: 16px; font-weight: bold; margin-bottom: 10px;">
+            ⚠️ Ошибка загрузки карты
+        </div>
+        <div style="font-size: 14px; margin-bottom: 15px;">
+            ${message}
+        </div>
+        <button onclick="location.reload()" style="
+            background: white;
+            color: #f44336;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 14px;
+        ">
+            🔄 Перезагрузить страницу
+        </button>
+    `;
+    
+    mapContainer.parentNode.appendChild(errorDiv);
+}
 
-    let marker = null;
+function removeMapError() {
+    const errorDiv = document.getElementById('map-error-message');
+    if (errorDiv) {
+        errorDiv.remove();
+    }
+}
 
-    // Функция установки маркера
-    function setMarker(lat, lng) {
-        document.getElementById('latitude-input').value = lat.toFixed(6);
-        document.getElementById('longitude-input').value = lng.toFixed(6);
-
-        // Удаляем старый маркер
-        if (marker) {
-            marker.remove();
+// Основная функция инициализации карты
+function initializeMap() {
+    try {
+        console.log('🔄 Инициализация карты...');
+        
+        // Проверяем наличие контейнера
+        const mapContainer = document.getElementById('location-map');
+        if (!mapContainer) {
+            console.error('❌ Контейнер карты не найден');
+            return;
         }
-
-        // Создаём элемент маркера
-        const el = document.createElement('div');
-        el.style.cssText = `
-            width: 32px;
-            height: 32px;
-            background: #a855f7;
-            border: 3px solid white;
-            border-radius: 50%;
-            box-shadow: 0 0 15px #a855f7, 0 4px 8px rgba(0,0,0,0.3);
-            cursor: grab;
-        `;
-
-        marker = new maplibregl.Marker({ element: el, draggable: true })
-            .setLngLat([lng, lat])
-            .addTo(map);
-
-        // Обновляем координаты при перетаскивании
-        marker.on('dragend', function() {
-            const lngLat = marker.getLngLat();
-            document.getElementById('latitude-input').value = lngLat.lat.toFixed(6);
-            document.getElementById('longitude-input').value = lngLat.lng.toFixed(6);
+        
+        // Проверяем наличие Leaflet
+        if (typeof L === 'undefined') {
+            console.error('❌ Leaflet не загружен');
+            showMapError('Библиотека карт не загружена. Пожалуйста, перезагрузите страницу.');
+            return;
+        }
+        
+        // Проверяем размеры контейнера
+        const styles = window.getComputedStyle(mapContainer);
+        const width = parseInt(styles.width);
+        const height = parseInt(styles.height);
+        
+        if (width <= 0 || height <= 0) {
+            console.warn('⚠️ Контейнер карты имеет нулевые размеры. Ждем перерасчета...');
+            // Ждем перерасчета размеров
+            setTimeout(initializeMap, 100);
+            return;
+        }
+        
+        // Инициализация карты
+        map = L.map('location-map', {
+            center: [55.7558, 37.6173], // Москва по умолчанию
+            zoom: 12,
+            zoomControl: true,
+            // Предотвращаем ошибки при повторной инициализации
+            preferCanvas: true
         });
-
-        map.flyTo({
-            center: [lng, lat],
-            zoom: 15
+        
+        // Добавляем тайлы OpenStreetMap с обработкой ошибок
+        const osmLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; OpenStreetMap',
+            errorTileUrl: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"><rect width="256" height="256" fill="#f0f0f0"/><text x="128" y="128" font-family="Arial" font-size="16" text-anchor="middle" fill="#666">Ошибка загрузки карты</text></svg>'
+        }).addTo(map);
+        
+        // Отслеживаем ошибки загрузки тайлов
+        map.on('tileerror', function(error) {
+            console.warn('⚠️ Ошибка загрузки тайла карты:', error);
         });
+        
+        console.log('✅ Карта успешно инициализирована');
+        removeMapError(); // Убираем сообщение об ошибке, если было
+        
+        // Устанавливаем обработчики событий
+        setupMapEvents();
+        
+        // Проверяем URL параметры (если перешли с карты)
+        checkUrlParameters();
+        
+    } catch (error) {
+        console.error('❌ Ошибка инициализации карты:', error);
+        showMapError('Не удалось загрузить карту. Проверьте подключение к интернету.');
+    }
+}
+
+// Функция установки маркера
+function setMarker(lat, lng) {
+    if (!map) {
+        console.error('Карта не инициализирована');
+        return;
+    }
+    
+    // Обновляем поля формы
+    document.getElementById('latitude-input').value = lat.toFixed(6);
+    document.getElementById('longitude-input').value = lng.toFixed(6);
+
+    // Удаляем старый маркер
+    if (marker) {
+        map.removeLayer(marker);
     }
 
-    // Клик по карте
+    // Создаём кастомный маркер
+    const icon = L.divIcon({
+        className: '',
+        html: '<div style="background:#a855f7;width:32px;height:32px;border:3px solid white;border-radius:50%;box-shadow:0 0 15px #a855f7,0 4px 8px rgba(0,0,0,0.3);"></div>',
+        iconSize: [32, 32],
+        iconAnchor: [16, 16]
+    });
+
+    // Добавляем новый маркер (драггабельный)
+    marker = L.marker([lat, lng], { icon: icon, draggable: true }).addTo(map);
+
+    // Обновляем координаты при перетаскивании
+    marker.on('dragend', function(event) {
+        const position = marker.getLatLng();
+        document.getElementById('latitude-input').value = position.lat.toFixed(6);
+        document.getElementById('longitude-input').value = position.lng.toFixed(6);
+    });
+
+    // Центрируем карту на маркере
+    map.setView([lat, lng], 15);
+}
+
+// Настройка обработчиков событий карты
+function setupMapEvents() {
+    if (!map) return;
+    
+    // Клик по карте для установки маркера
     map.on('click', function(e) {
-        setMarker(e.lngLat.lat, e.lngLat.lng);
+        setMarker(e.latlng.lat, e.latlng.lng);
     });
 
     // Обновление из полей ввода
     const latInput = document.getElementById('latitude-input');
     const lngInput = document.getElementById('longitude-input');
 
-    latInput.addEventListener('change', function() {
-        const lat = parseFloat(this.value);
-        const lng = parseFloat(lngInput.value);
-        if (!isNaN(lat) && !isNaN(lng)) {
-            setMarker(lat, lng);
-        }
-    });
+    if (latInput && lngInput) {
+        latInput.addEventListener('change', function() {
+            const lat = parseFloat(this.value);
+            const lng = parseFloat(lngInput.value);
+            if (!isNaN(lat) && !isNaN(lng)) {
+                setMarker(lat, lng);
+            }
+        });
 
-    lngInput.addEventListener('change', function() {
-        const lat = parseFloat(latInput.value);
-        const lng = parseFloat(this.value);
-        if (!isNaN(lat) && !isNaN(lng)) {
-            setMarker(lat, lng);
-        }
-    });
+        lngInput.addEventListener('change', function() {
+            const lat = parseFloat(latInput.value);
+            const lng = parseFloat(this.value);
+            if (!isNaN(lat) && !isNaN(lng)) {
+                setMarker(lat, lng);
+            }
+        });
+    }
+}
 
-    // Получение местоположения
-    window.getMyLocation = function() {
-        const btn = document.querySelector('.quick-action-btn');
-        const originalText = btn.innerHTML;
-        btn.innerHTML = '⏳ Определение...';
-        btn.disabled = true;
+// Функция определения местоположения
+window.getMyLocation = function() {
+    const btn = document.querySelector('.quick-action-btn');
+    if (!btn) return;
+    
+    const originalText = btn.innerHTML;
+    btn.innerHTML = '⏳ Определение...';
+    btn.disabled = true;
 
-        if (!navigator.geolocation) {
-            alert('Геолокация не поддерживается браузером');
+    if (!navigator.geolocation) {
+        alert('Геолокация не поддерживается вашим браузером');
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+        return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+        function(pos) {
+            setMarker(pos.coords.latitude, pos.coords.longitude);
             btn.innerHTML = originalText;
             btn.disabled = false;
-            return;
-        }
+        },
+        function(error) {
+            let message = 'Не удалось определить местоположение';
+            if (error.code === error.PERMISSION_DENIED) {
+                message = 'Доступ к геолокации запрещён. Разрешите доступ в настройках браузера.';
+            }
+            alert(message);
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+    );
+};
 
-        navigator.geolocation.getCurrentPosition(
-            function(pos) {
-                setMarker(pos.coords.latitude, pos.coords.longitude);
-                btn.innerHTML = originalText;
-                btn.disabled = false;
-            },
-            function(error) {
-                let message = 'Не удалось определить местоположение';
-                if (error.code === error.PERMISSION_DENIED) {
-                    message = 'Доступ к геолокации запрещён. Разрешите доступ в настройках браузера.';
-                }
-                alert(message);
-                btn.innerHTML = originalText;
-                btn.disabled = false;
-            },
-            { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
-        );
-    };
-
-    // Проверяем URL параметры
+// Проверяем URL параметры (если перешли с карты)
+function checkUrlParameters() {
     const urlParams = new URLSearchParams(window.location.search);
     const urlLat = urlParams.get('lat');
     const urlLng = urlParams.get('lng');
+    const urlCategory = urlParams.get('category');
+    
+    // Если есть координаты из карты - устанавливаем маркер
     if (urlLat && urlLng) {
         setMarker(parseFloat(urlLat), parseFloat(urlLng));
     }
+    
+    // Если есть категория из карты - выбираем её
+    if (urlCategory) {
+        const categorySelect = document.querySelector('select[name="category"]');
+        if (categorySelect) {
+            categorySelect.value = urlCategory;
+            
+            // Показываем сообщение о выбранной категории
+            const quickActions = document.querySelector('.card .card-body h4');
+            if (quickActions) {
+                const categoryText = urlCategory === 'мусор' ? '🗑️ Мусор' :
+                                   urlCategory === 'дороги' ? '🛣️ Дороги' :
+                                   urlCategory === 'освещение' ? '💡 Освещение' :
+                                   urlCategory === 'реклама' ? '📢 Реклама' :
+                                   urlCategory === 'подъезды' ? '🚪 Подъезды' :
+                                   urlCategory === 'животные' ? '🐾 Животные' : urlCategory;
+                
+                const infoDiv = document.createElement('div');
+                infoDiv.style.cssText = `
+                    background: linear-gradient(135deg, #a855f7, #6366f1);
+                    color: white;
+                    padding: 0.75rem 1rem;
+                    border-radius: 10px;
+                    margin-top: 0.75rem;
+                    font-size: 0.9375rem;
+                    display: flex;
+                    align-items: center;
+                    gap: 0.5rem;
+                `;
+                infoDiv.innerHTML = `
+                    <span style="font-size: 1.25rem;">🎯</span>
+                    <div>
+                        <strong>Категория выбрана с карты:</strong>
+                        <div style="font-size: 0.875rem; opacity: 0.9;">${categoryText}</div>
+                    </div>
+                `;
+                quickActions.parentNode.insertBefore(infoDiv, quickActions.nextSibling);
+            }
+        }
+    }
+}
+
+// Инициализация при загрузке DOM
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('🏁 DOM загружен, инициализируем карту...');
+    
+    // Ждем загрузки всех ресурсов
+    setTimeout(function() {
+        initializeMap();
+        
+        // =====================================================
+        // ДОПОЛНИТЕЛЬНАЯ ИНФОРМАЦИЯ ДЛЯ ПОЛЬЗОВАТЕЛЯ
+        // =====================================================
+        console.log('✅ Карта инициализирована успешно');
+        console.log('ℹ️ Для документации см. файлы README.md и README_FULL.md');
+        console.log('🔧 Исходный код: app/templates/complaints/create_modern.html');
+        console.log('🗺️ Используется Leaflet с OpenStreetMap');
+    }, 500); // Небольшая задержка для гарантии загрузки всех ресурсов
 });
 </script>
-{% endblock %}
+

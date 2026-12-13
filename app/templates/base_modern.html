@@ -10,7 +10,8 @@
     <title>{% block title %}Жалобы жителей{% endblock %}</title>
     
     <!-- Favicon -->
-    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='favicon.ico') }}">
+    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='images/favicon.ico') }}">
+    <link rel="shortcut icon" type="image/x-icon" href="{{ url_for('static', filename='images/favicon.ico') }}">
     
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -77,201 +78,29 @@
         }
     </style>
     
-    <!-- Snow effect CSS -->
+    <!-- Minimal festive decor -->
     <style>
-        /* Snowflakes */
-        .snowflake {
+        .festive-corner {
             position: fixed;
-            color: #fff;
-            pointer-events: none;
-            z-index: 99999;
-            text-shadow: 0 0 2px rgba(200,220,255,0.6);
-            animation: snowfall linear forwards;
-        }
-        @keyframes snowfall {
-            0% { transform: translateY(0) translateX(0) rotate(0deg); opacity: 0; }
-            10% { opacity: 0.9; }
-            90% { opacity: 0.7; }
-            100% { transform: translateY(var(--end-y)) translateX(var(--drift)) rotate(720deg); opacity: 0; }
-        }
-        
-        /* Snow on frames - аккуратный */
-        .frame-snow {
-            position: absolute;
-            height: 4px;
-            background: linear-gradient(to bottom, rgba(255,255,255,0.9), rgba(255,255,255,0.5), transparent);
-            pointer-events: none;
-            z-index: 10;
-            border-radius: 2px;
-            animation: snowMelt 10s ease-out forwards;
-        }
-        @keyframes snowMelt {
-            0% { opacity: 1; height: 4px; }
-            70% { opacity: 0.6; height: 3px; }
-            100% { opacity: 0; height: 0; }
-        }
-        
-        /* Christmas decorations */
-        .christmas-lights {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 35px;
-            z-index: 99998;
-            pointer-events: none;
-            display: flex;
-            justify-content: space-around;
-            align-items: center;
-            padding: 0 20px;
-            background: linear-gradient(to bottom, rgba(0,0,0,0.3), transparent);
-        }
-        .light-wire {
-            position: absolute;
-            top: 8px;
-            left: 0;
-            right: 0;
-            height: 2px;
-            background: #2a5a2a;
-        }
-        .light-bulb {
-            width: 10px;
-            height: 14px;
-            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
-            animation: glow 1.5s ease-in-out infinite;
-            box-shadow: 0 0 8px currentColor, 0 0 15px currentColor;
-            position: relative;
-            z-index: 1;
-        }
-        .light-bulb::before {
-            content: '';
-            position: absolute;
-            top: -3px;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 4px;
-            height: 4px;
-            background: #3a3a3a;
-            border-radius: 2px;
-        }
-        .light-bulb:nth-child(7n+1) { color: #ff3333; animation-delay: 0s; }
-        .light-bulb:nth-child(7n+2) { color: #33ff33; animation-delay: 0.2s; }
-        .light-bulb:nth-child(7n+3) { color: #3333ff; animation-delay: 0.4s; }
-        .light-bulb:nth-child(7n+4) { color: #ffff33; animation-delay: 0.6s; }
-        .light-bulb:nth-child(7n+5) { color: #ff33ff; animation-delay: 0.8s; }
-        .light-bulb:nth-child(7n+6) { color: #33ffff; animation-delay: 1s; }
-        .light-bulb:nth-child(7n) { color: #ff9933; animation-delay: 1.2s; }
-        
-        @keyframes glow {
-            0%, 100% { opacity: 0.5; transform: scale(0.85); }
-            50% { opacity: 1; transform: scale(1); }
-        }
-        
-        /* Snowflakes decoration */
-        .corner-decoration {
-            position: fixed;
-            font-size: 40px;
-            z-index: 99996;
-            pointer-events: none;
-            animation: floatSway 4s ease-in-out infinite;
-        }
-        @keyframes floatSway {
-            0%, 100% { transform: rotate(-5deg) translateY(0); }
-            50% { transform: rotate(5deg) translateY(-5px); }
-        }
-        
-        /* Garland */
-        .garland {
-            position: fixed;
-            bottom: 0;
-            left: 0;
-            right: 0;
-            height: 30px;
-            z-index: 99997;
-            pointer-events: none;
-            background: linear-gradient(to top, rgba(0,50,0,0.3), transparent);
-        }
-        .garland::before {
-            content: '🎄 🎄 🎄 🎄 🎄 🎄 🎄 🎄 🎄 🎄';
-            position: absolute;
-            bottom: 5px;
-            left: 0;
-            right: 0;
-            text-align: center;
-            letter-spacing: 20px;
-            font-size: 20px;
-            animation: twinkle 2s ease-in-out infinite;
-        }
-        @keyframes twinkle {
-            0%, 100% { opacity: 0.6; }
-            50% { opacity: 1; }
-        }
-        
-        /* Stars */
-        .stars-container {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            pointer-events: none;
+            font-size: 28px;
             z-index: 99995;
-            overflow: hidden;
+            pointer-events: none;
+            opacity: 0.3;
         }
-        .star {
-            position: absolute;
-            color: #fff;
-            animation: starTwinkle 3s ease-in-out infinite;
-        }
-        @keyframes starTwinkle {
-            0%, 100% { opacity: 0.3; transform: scale(0.8); }
-            50% { opacity: 1; transform: scale(1.2); }
+        
+        @media (max-width: 768px) {
+            .festive-corner {
+                display: none;
+            }
         }
     </style>
     
     {% block extra_css %}{% endblock %}
 </head>
 <body>
-    <!-- Christmas Lights -->
-    <div class="christmas-lights">
-        <div class="light-wire"></div>
-        <div class="light-bulb"></div>
-        <div class="light-bulb"></div>
-        <div class="light-bulb"></div>
-        <div class="light-bulb"></div>
-        <div class="light-bulb"></div>
-        <div class="light-bulb"></div>
-        <div class="light-bulb"></div>
-        <div class="light-bulb"></div>
-        <div class="light-bulb"></div>
-        <div class="light-bulb"></div>
-        <div class="light-bulb"></div>
-        <div class="light-bulb"></div>
-        <div class="light-bulb"></div>
-        <div class="light-bulb"></div>
-        <div class="light-bulb"></div>
-        <div class="light-bulb"></div>
-        <div class="light-bulb"></div>
-        <div class="light-bulb"></div>
-        <div class="light-bulb"></div>
-        <div class="light-bulb"></div>
-        <div class="light-bulb"></div>
-        <div class="light-bulb"></div>
-        <div class="light-bulb"></div>
-        <div class="light-bulb"></div>
-    </div>
-    
-    <!-- Corner decorations -->
-    <div class="corner-decoration" style="top: 50px; left: 15px;">❄️</div>
-    <div class="corner-decoration" style="top: 50px; right: 15px; animation-delay: 1s;">⛄</div>
-    <div class="corner-decoration" style="bottom: 50px; left: 15px; animation-delay: 2s;">🎅</div>
-    <div class="corner-decoration" style="bottom: 50px; right: 15px; animation-delay: 1.5s;">🎁</div>
-    
-    <!-- Stars -->
-    <div class="stars-container" id="stars-container"></div>
-    
-    <!-- Garland -->
-    <div class="garland"></div>
+    <!-- Минимальные украшения в углах -->
+    <div class="festive-corner" style="top: 10px; left: 10px; opacity: 0.2; font-size: 20px;">🏘</div>
+    <div class="festive-corner" style="top: 10px; right: 10px; opacity: 0.2; font-size: 20px;">🗺️</div>
     <!-- CSRF Token -->
     <span class="csrf-token">{{ csrf_token() }}</span>
     
@@ -448,8 +277,46 @@
         // Mobile menu toggle
         function toggleMenu() {
             const menu = document.getElementById('navbar-menu');
+            const toggleBtn = document.querySelector('.navbar-toggle');
+            
             menu.classList.toggle('show');
+            toggleBtn.classList.toggle('active');
+            
+            // Prevent body scroll when menu is open
+            if (menu.classList.contains('show')) {
+                document.body.style.overflow = 'hidden';
+            } else {
+                document.body.style.overflow = '';
+            }
         }
+        
+        // Close menu when clicking outside
+        document.addEventListener('click', function(e) {
+            const menu = document.getElementById('navbar-menu');
+            const toggleBtn = document.querySelector('.navbar-toggle');
+            
+            if (menu.classList.contains('show') && 
+                !e.target.closest('.navbar-collapse') && 
+                !e.target.closest('.navbar-toggle')) {
+                menu.classList.remove('show');
+                toggleBtn.classList.remove('active');
+                document.body.style.overflow = '';
+            }
+        });
+        
+        // Close menu on escape key
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                const menu = document.getElementById('navbar-menu');
+                const toggleBtn = document.querySelector('.navbar-toggle');
+                
+                if (menu.classList.contains('show')) {
+                    menu.classList.remove('show');
+                    toggleBtn.classList.remove('active');
+                    document.body.style.overflow = '';
+                }
+            }
+        });
         
         // Dropdown toggle
         function toggleDropdown(e) {
@@ -472,74 +339,19 @@
     
     {% block extra_js %}{% endblock %}
     
-    <!-- Snow effect -->
+    <!-- Документация и информация для разработчиков -->
     <script>
-        (function() {
-            var snowflakes = ['❄', '❅', '❆', '·', '•'];
-            
-            // Create stars
-            var starsContainer = document.getElementById('stars-container');
-            for (var i = 0; i < 30; i++) {
-                var star = document.createElement('div');
-                star.className = 'star';
-                star.textContent = '✦';
-                star.style.left = Math.random() * 100 + '%';
-                star.style.top = Math.random() * 100 + '%';
-                star.style.fontSize = (Math.random() * 8 + 4) + 'px';
-                star.style.animationDelay = Math.random() * 3 + 's';
-                starsContainer.appendChild(star);
-            }
-            
-            // Add snow to card frames аккуратно
-            function addSnowToFrames() {
-                var cards = document.querySelectorAll('.card, .btn-accent, .btn-primary');
-                cards.forEach(function(card) {
-                    if (Math.random() > 0.85) {
-                        var rect = card.getBoundingClientRect();
-                        if (rect.top > 30 && rect.bottom < window.innerHeight - 30 && rect.width > 50) {
-                            var snow = document.createElement('div');
-                            snow.className = 'frame-snow';
-                            var snowWidth = Math.random() * 40 + 30;
-                            snow.style.width = snowWidth + 'px';
-                            snow.style.left = (rect.left + Math.random() * (rect.width - snowWidth)) + 'px';
-                            snow.style.top = rect.top + 'px';
-                            document.body.appendChild(snow);
-                            
-                            setTimeout(function() { snow.remove(); }, 10000);
-                        }
-                    }
-                });
-            }
-            
-            // Create falling snow
-            function createSnow() {
-                var snow = document.createElement('div');
-                snow.className = 'snowflake';
-                snow.textContent = snowflakes[Math.floor(Math.random() * snowflakes.length)];
-                
-                var startX = Math.random() * window.innerWidth;
-                var size = Math.random() * 6 + 5;
-                var duration = Math.random() * 5 + 4;
-                var drift = (Math.random() - 0.5) * 100;
-                var endY = window.innerHeight + 50;
-                
-                snow.style.left = startX + 'px';
-                snow.style.top = '-15px';
-                snow.style.fontSize = size + 'px';
-                snow.style.setProperty('--end-y', endY + 'px');
-                snow.style.setProperty('--drift', drift + 'px');
-                snow.style.animationDuration = duration + 's';
-                snow.style.color = 'rgba(255,255,255,' + (Math.random() * 0.3 + 0.6) + ')';
-                
-                document.body.appendChild(snow);
-                
-                setTimeout(function() { snow.remove(); }, duration * 1000);
-            }
-            
-            setInterval(createSnow, 120);
-            setInterval(addSnowToFrames, 3000);
-            setTimeout(addSnowToFrames, 500);
-        })();
+        // ============================================================
+        // ИНФОРМАЦИЯ О ДОКУМЕНТАЦИИ ПРОЕКТА
+        // ============================================================
+        console.log('📚 ПРОЕКТ "ЖАЛОБЫ ЖИТЕЛЕЙ"');
+        console.log('ℹ️ Документация доступна в файлах:');
+        console.log('   - README.md - Основная документация');
+        console.log('   - README_FULL.md - Полное руководство');
+        console.log('   - DEPLOYMENT_GUIDE.md - Развертывание');
+        console.log('   - ДОКУМЕНТАЦИЯ_ПРОЕКТА.md - Структура проекта');
+        console.log('🔧 Исходный код: github.com/ваш-аккаунт/city-complaints-system');
+        console.log('💡 Подробные комментарии в каждом файле кода');
     </script>
 </body>
 </html>

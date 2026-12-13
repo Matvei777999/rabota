@@ -83,3 +83,16 @@ def mark_all_notifications_read():
     db.session.commit()
     flash('Все уведомления прочитаны.', 'success')
     return redirect(url_for('main.notifications'))
+
+
+
+@main_bp.route('/map_simple')
+def map_simple():
+    """Простая страница карты для создания жалоб."""
+    return render_template('map_simple.html')
+
+
+@main_bp.route('/simple')
+def index_simple():
+    """Простая главная страница."""
+    return render_template('index_simple.html')
